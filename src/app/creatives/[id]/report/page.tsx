@@ -1,0 +1,348 @@
+import Link from "next/link";
+import { ArrowLeft, CheckCircle2, Scale } from "lucide-react";
+import { notFound } from "next/navigation";
+
+import { AppShell } from "@/components/app-shell";
+import { PrintButton } from "@/components/print-button";
+import { RiskBadge, StatusBadge } from "@/components/badge";
+import { SetupNotice } from "@/components/setup-notice";
+import { storageBucket } from "@/lib/env";
+import { requireUser } from "@/lib/auth";
+import type { AnalysisReport, Creative, RiskLevel } from "@/lib/types";
+import { formatDate, titleCase } from "@/lib/utils";
+import { saveHumanReview } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+type AnalysisRow = {
+  id: string;
+  risk_level: RiskLevel;
+  risk_categories: string[];
+  ai_label_required: boolean;
+  mcmc_review_likely_required: boolean;
+  issues: AnalysisReport["issues"];
+  safe_rewrite_suggestions: string[];
+  human_review_required: boolean;
+  final_recommendation: string;
+  report: AnalysisReport;
+  model_name: string | null;
+  prompt_version: string | null;
+  created_at: string;
+};
+
+type HumanReview = {
+  id: string;
+  reviewer_name: string | null;
+  reviewer_role: string | null;
+  decision: string;
+  notes: string | null;
+  created_at: string;
+};
+
+export default async function CreativeReportPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const context = await requireUser();
+
+  if (!context.configured) {
+    return <SetupNotice />;
+  }
+
+  const { id } = await params;
+  const [creativeResult, analysisResult, reviewsResult] = await Promise.all([
+    context.supabase.from("creatives").select("*").eq("id", id).maybeSingle(),
+    context.supabase
+      .from("analysis_results")
+      .select("*")
+      .eq("creative_id", id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    context.supabase
+      .from("human_reviews")
+      .select("*")
+      .eq("creative_id", id)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  if (!creativeResult.data) {
+    notFound();
+  }
+
+  const creative = creativeResult.data as Creative;
+  const analysis = analysisResult.data as AnalysisRow | null;
+  const reviews = (reviewsResult.data ?? []) as HumanReview[];
+  let signedFileUrl: string | null = null;
+
+  if (creative.file_path) {
+    const { data } = await context.supabase.storage
+      .from(storageBucket)
+      .createSignedUrl(creative.file_path, 60 * 10);
+    signedFileUrl = data?.signedUrl ?? null;
+  }
+
+  return (
+    <AppShell profile={context.profile} isPlatformAdmin={context.isPlatformAdmin}>
+      <article className="mx-auto max-w-5xl">
+        <div className="no-print mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to dashboard
+          </Link>
+          <PrintButton />
+        </div>
+
+        <header className="rounded-lg border border-border bg-surface p-6">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+                Printable compliance report
+              </p>
+              <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+                {creative.title ?? "Untitled creative"}
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Created {formatDate(creative.created_at)} · Source{" "}
+                {creative.source_type}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <StatusBadge value={creative.status} />
+              {analysis ? <RiskBadge level={analysis.risk_level} /> : null}
+            </div>
+          </div>
+
+          <div className="mt-6 rounded-md border border-border bg-surface-strong p-4 text-sm leading-6 text-muted-foreground">
+            AI-assisted review only. Human legal/compliance review is required
+            before publishing, filing complaints, or taking legal action. This
+            report must not be treated as proof of compliance or legal approval.
+          </div>
+        </header>
+
+        {analysis ? (
+          <div className="mt-6 grid gap-6">
+            <section className="grid gap-4 md:grid-cols-3">
+              <Flag
+                label="AI label required"
+                value={analysis.ai_label_required ? "Likely" : "Not flagged"}
+              />
+              <Flag
+                label="MCMC review"
+                value={
+                  analysis.mcmc_review_likely_required ? "Likely needed" : "Not flagged"
+                }
+              />
+              <Flag
+                label="Human review"
+                value={analysis.human_review_required ? "Required" : "Still advised"}
+              />
+            </section>
+
+            <section className="rounded-lg border border-border bg-surface p-6">
+              <h2 className="text-lg font-semibold">Risk categories</h2>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {analysis.risk_categories.map((category) => (
+                  <StatusBadge key={category} value={category} />
+                ))}
+              </div>
+            </section>
+
+            <section className="rounded-lg border border-border bg-surface">
+              <div className="border-b border-border px-6 py-4">
+                <h2 className="text-lg font-semibold">Issues and fixes</h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[760px] text-left text-sm">
+                  <thead className="bg-surface-strong text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-3 font-medium">Severity</th>
+                      <th className="px-4 py-3 font-medium">Rule</th>
+                      <th className="px-4 py-3 font-medium">Evidence</th>
+                      <th className="px-4 py-3 font-medium">Suggested fix</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {analysis.issues.length > 0 ? (
+                      analysis.issues.map((issue) => (
+                        <tr key={`${issue.rule}-${issue.evidence}`}>
+                          <td className="px-4 py-3">
+                            <RiskBadge level={issue.severity} />
+                          </td>
+                          <td className="px-4 py-3 font-medium">{issue.rule}</td>
+                          <td className="px-4 py-3 text-muted-foreground">
+                            {issue.evidence}
+                          </td>
+                          <td className="px-4 py-3 text-muted-foreground">
+                            {issue.suggested_fix}
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td
+                          colSpan={4}
+                          className="px-4 py-8 text-center text-muted-foreground"
+                        >
+                          No major issues were flagged by the mock checker.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section className="grid gap-6 md:grid-cols-2">
+              <div className="rounded-lg border border-border bg-surface p-6">
+                <h2 className="text-lg font-semibold">Suggested rewrites</h2>
+                <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+                  {analysis.safe_rewrite_suggestions.map((suggestion) => (
+                    <li key={suggestion} className="flex gap-2">
+                      <CheckCircle2
+                        className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                        aria-hidden="true"
+                      />
+                      <span>{suggestion}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="rounded-lg border border-border bg-surface p-6">
+                <h2 className="text-lg font-semibold">Final recommendation</h2>
+                <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                  {analysis.final_recommendation}
+                </p>
+                <p className="mt-4 text-xs text-muted-foreground">
+                  Model: {analysis.model_name ?? "unknown"} · Prompt:{" "}
+                  {analysis.prompt_version ?? "unknown"}
+                </p>
+              </div>
+            </section>
+          </div>
+        ) : (
+          <section className="mt-6 rounded-lg border border-border bg-surface p-6">
+            No analysis report exists for this creative.
+          </section>
+        )}
+
+        <section className="no-print mt-6 rounded-lg border border-border bg-surface p-6">
+          <div className="flex items-center gap-2">
+            <Scale className="h-5 w-5 text-accent" aria-hidden="true" />
+            <h2 className="text-lg font-semibold">Human review</h2>
+          </div>
+          <form action={saveHumanReview} className="mt-5 grid gap-4 md:grid-cols-2">
+            <input type="hidden" name="creative_id" value={creative.id} />
+            <label className="block">
+              <span className="text-sm font-medium">Reviewer name</span>
+              <input
+                name="reviewer_name"
+                defaultValue={context.profile.full_name ?? ""}
+                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2"
+              />
+            </label>
+            <label className="block">
+              <span className="text-sm font-medium">Reviewer role</span>
+              <input
+                name="reviewer_role"
+                defaultValue={context.profile.role}
+                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2"
+              />
+            </label>
+            <label className="block md:col-span-2">
+              <span className="text-sm font-medium">Decision</span>
+              <select
+                name="decision"
+                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2"
+                defaultValue="legal_review"
+              >
+                <option value="approved">Approve</option>
+                <option value="rejected">Reject</option>
+                <option value="needs_revision">Request revision</option>
+                <option value="legal_review">Send to legal review</option>
+              </select>
+            </label>
+            <label className="block md:col-span-2">
+              <span className="text-sm font-medium">Notes</span>
+              <textarea
+                name="notes"
+                rows={4}
+                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2"
+                placeholder="Record review reasoning, evidence checked, or revision instructions."
+              />
+            </label>
+            <div className="md:col-span-2">
+              <button className="rounded-md bg-accent px-5 py-2 font-semibold text-accent-foreground">
+                Save human review
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section className="mt-6 rounded-lg border border-border bg-surface p-6">
+          <h2 className="text-lg font-semibold">Review history</h2>
+          <div className="mt-4 divide-y divide-border">
+            {reviews.length > 0 ? (
+              reviews.map((review) => (
+                <div key={review.id} className="py-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge value={review.decision} />
+                    <span className="text-sm text-muted-foreground">
+                      {review.reviewer_name ?? "Reviewer"} ·{" "}
+                      {review.reviewer_role ?? "role not set"} ·{" "}
+                      {formatDate(review.created_at)}
+                    </span>
+                  </div>
+                  {review.notes ? (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {review.notes}
+                    </p>
+                  ) : null}
+                </div>
+              ))
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No human review decisions have been recorded yet.
+              </p>
+            )}
+          </div>
+        </section>
+
+        <section className="mt-6 rounded-lg border border-border bg-surface p-6">
+          <h2 className="text-lg font-semibold">Original content</h2>
+          {creative.raw_text ? (
+            <pre className="mt-4 whitespace-pre-wrap rounded-md bg-surface-strong p-4 text-sm leading-6">
+              {creative.raw_text}
+            </pre>
+          ) : (
+            <p className="mt-4 text-sm text-muted-foreground">
+              No pasted text was submitted.
+            </p>
+          )}
+          {signedFileUrl ? (
+            <a
+              href={signedFileUrl}
+              className="mt-4 inline-flex text-sm font-medium text-accent"
+            >
+              Open uploaded file
+            </a>
+          ) : null}
+        </section>
+      </article>
+    </AppShell>
+  );
+}
+
+function Flag({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-surface p-5">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="mt-2 text-lg font-semibold">{titleCase(value)}</p>
+    </div>
+  );
+}

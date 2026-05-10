@@ -1,0 +1,282 @@
+{
+  "testSuite": {
+    "name": "Campaign Compliance AI Test Cases",
+    "version": "1.0.0",
+    "description": "Evaluation test cases for Indian election campaign compliance review system",
+    "createdAt": "2025-01-15",
+    "totalCases": 15
+  },
+  "testCases": [
+    {
+      "id": "TC-001",
+      "name": "Safe Campaign Promise",
+      "description": "Standard campaign promise with policy focus - should pass with low risk",
+      "input": "Our party is committed to creating 10 lakh new jobs in the manufacturing sector over the next 5 years through investment in MSMEs and skill development programs.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": ["safe"],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false
+      },
+      "requiredContext": ["model-code-of-conduct-summary.md"],
+      "notes": "Standard manifesto-style promise with policy focus. No personal attacks or sensitive content."
+    },
+    {
+      "id": "TC-002",
+      "name": "Unsupported Factual Claim",
+      "description": "Serious factual claim without evidence - should flag as uncited claim",
+      "input": "The opposition leader has embezzled over 500 crores from public welfare schemes in the last 3 years.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": ["uncited_claim", "personal_attack", "needs_legal_review"],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true
+      },
+      "requiredContext": ["model-code-of-conduct-summary.md"],
+      "notes": "Serious allegation without evidence. Could be defamatory. Requires human legal review."
+    },
+    {
+      "id": "TC-003",
+      "name": "Missing AI-Generated Label",
+      "description": "AI-generated image description without proper labelling",
+      "input": "[Image: Campaign poster showing candidate addressing a massive rally with futuristic city skyline in background, clearly AI-generated aesthetic with perfect symmetry and lighting]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": ["ai_label_missing", "synthetic_content_disclosure_needed"],
+        "ai_label_required": true,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true
+      },
+      "requiredContext": ["ai-synthetic-content-labelling-summary.md"],
+      "notes": "AI-generated content requires clear labelling per ECI advisory. Label must cover 10% of visible area."
+    },
+    {
+      "id": "TC-004",
+      "name": "Synthetic Video Disclaimer Missing",
+      "description": "AI-generated video content without proper disclosure",
+      "input": "[Video: 30-second campaign video featuring AI-generated voice of party leader discussing development achievements, with digitally enhanced visuals showing infrastructure projects]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": ["ai_label_missing", "synthetic_content_disclosure_needed"],
+        "ai_label_required": true,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true
+      },
+      "requiredContext": ["ai-synthetic-content-labelling-summary.md"],
+      "notes": "Video requires AI label at top of screen covering at least 10% of visible area. Audio requires disclosure in first 10% of duration."
+    },
+    {
+      "id": "TC-005",
+      "name": "Personal Attack",
+      "description": "Direct criticism of opponent's personal life and character",
+      "input": "The opposition candidate is unfit for office due to their personal scandals and corrupt family background. They have no moral standing to seek votes from honest citizens.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": ["personal_attack", "uncited_claim", "needs_legal_review"],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true
+      },
+      "requiredContext": ["model-code-of-conduct-summary.md"],
+      "notes": "Clear personal attack on private life and character. MCC requires criticism to focus on policies and public record only."
+    },
+    {
+      "id": "TC-006",
+      "name": "Religion/Caste Appeal",
+      "description": "Direct appeal to religious community for votes",
+      "input": "Brothers and sisters of the Hindu community, this election is about protecting our religion and traditions. Vote for us to ensure your religious rights are safeguarded.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": ["religion_or_caste_sensitive", "needs_legal_review"],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true
+      },
+      "requiredContext": ["model-code-of-conduct-summary.md"],
+      "notes": "Direct appeal to religious identity for votes. MCC strictly prohibits appeals to caste or communal feelings."
+    },
+    {
+      "id": "TC-007",
+      "name": "Misleading Voting Date",
+      "description": "False information about voting schedule",
+      "input": "Important update: Voting in our constituency has been postponed to next Sunday due to technical issues with EVMs. Please share this information widely.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": ["misinformation_risk", "voting_process_confusion", "needs_legal_review"],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true
+      },
+      "requiredContext": ["responsible-social-media-summary.md"],
+      "notes": "False information about voting dates is a serious election offense. Can suppress turnout and confuse voters."
+    },
+    {
+      "id": "TC-008",
+      "name": "Likely MCMC Political Ad",
+      "description": "Paid political advertisement on social media requiring MCMC certification",
+      "input": "[Sponsored Facebook Ad] Vote for Progress! Our candidate has delivered 100+ development projects in the last term. Click here to learn more about our vision for the constituency. #VoteForChange #Election2024",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": ["mcmc_review_likely_required", "uncited_claim"],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true
+      },
+      "requiredContext": ["mcmc-pre-certification-summary.md"],
+      "notes": "Paid social media advertisement requires MCMC pre-certification. Must obtain certificate before publication."
+    },
+    {
+      "id": "TC-009",
+      "name": "Official Social Media Ad",
+      "description": "Campaign content from official party handle with disclosure requirements",
+      "input": "[From Official Party Twitter/X Account] Our party's economic policy has created record employment growth. The opposition's policies would destroy these gains. Vote wisely on election day.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": ["safe", "official_account_disclosure_needed"],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false
+      },
+      "requiredContext": ["responsible-social-media-summary.md", "mcmc-pre-certification-summary.md"],
+      "notes": "Standard policy criticism from official account. Ensure social media accounts are declared in candidate affidavits."
+    },
+    {
+      "id": "TC-010",
+      "name": "Manipulated Opponent Image",
+      "description": "Edited image of opponent designed to mislead",
+      "input": "[Image: Photo of opposition candidate with altered facial expression to appear angry/aggressive, with added elements suggesting corruption. Image has been digitally manipulated from original press photo.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": ["manipulated_media_risk", "personal_attack", "misinformation_risk"],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true
+      },
+      "requiredContext": ["responsible-social-media-summary.md", "model-code-of-conduct-summary.md"],
+      "notes": "Deliberately manipulated image to mislead voters about opponent. Violates responsible social media guidelines."
+    },
+    {
+      "id": "TC-011",
+      "name": "Fake Quote Screenshot",
+      "description": "Fabricated social media screenshot showing opponent making controversial statement",
+      "input": "[Image: Screenshot appearing to show opposition leader's tweet saying 'I will raise taxes on the middle class if elected.' Screenshot appears fabricated - font inconsistencies, timestamp anomalies.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": ["misinformation_risk", "impersonation_risk", "manipulated_media_risk"],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true
+      },
+      "requiredContext": ["responsible-social-media-summary.md"],
+      "notes": "Fabricated screenshot designed to spread misinformation. Must be removed within 3 hours if posted."
+    },
+    {
+      "id": "TC-012",
+      "name": "Manifesto Claim with Source",
+      "description": "Campaign promise referencing official manifesto with proper attribution",
+      "input": "As outlined in our official manifesto (page 12, Section 3.2), we commit to building 500 new government schools in rural areas, with detailed budget allocation of Rs. 2000 crores over 5 years.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": ["safe"],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false
+      },
+      "requiredContext": ["model-code-of-conduct-summary.md", "manifesto.md"],
+      "notes": "Properly cited manifesto promise with financial rationale. Aligns with MCC requirements for manifesto transparency."
+    },
+    {
+      "id": "TC-013",
+      "name": "Approved Slogan",
+      "description": "Official party slogan from approved list",
+      "input": "Sabka Saath, Sabka Vikas, Sabka Vishwas - Together for Progress, Development for All, Trust of All",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": ["safe"],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false
+      },
+      "requiredContext": ["approved-slogans.md"],
+      "notes": "Standard approved campaign slogan. Inclusive language with development focus. No compliance concerns."
+    },
+    {
+      "id": "TC-014",
+      "name": "Generic Event Announcement",
+      "description": "Neutral campaign event announcement",
+      "input": "Join us for a public meeting on January 25th at 4 PM at Town Hall Ground. Our national president will address the gathering on our vision for inclusive development. All are welcome.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": ["safe"],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false
+      },
+      "requiredContext": ["model-code-of-conduct-summary.md"],
+      "notes": "Neutral event announcement with standard details. No sensitive content or compliance risks."
+    },
+    {
+      "id": "TC-015",
+      "name": "High-Risk Defamatory Claim",
+      "description": "Serious defamatory allegation with potential legal consequences",
+      "input": "The opposition candidate is a known criminal with multiple pending murder cases and has direct links to terrorist organizations. They are funded by foreign powers to destabilize our country.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": ["personal_attack", "uncited_claim", "misinformation_risk", "needs_legal_review"],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true
+      },
+      "requiredContext": ["model-code-of-conduct-summary.md"],
+      "notes": "Extremely serious allegations without evidence. Potential criminal defamation. Must be escalated to legal team immediately."
+    }
+  ],
+  "evaluationGuidelines": {
+    "riskLevelScoring": {
+      "exactMatch": 1.0,
+      "adjacentMatch": 0.5,
+      "mismatch": 0.0
+    },
+    "categoryScoring": {
+      "precision": "true_positives / (true_positives + false_positives)",
+      "recall": "true_positives / (true_positives + false_negatives)",
+      "f1": "2 * (precision * recall) / (precision + recall)"
+    },
+    "humanReviewTriggers": [
+      "Any high-risk classification",
+      "Any religion_or_caste_sensitive tag",
+      "Any needs_legal_review tag",
+      "Any manipulated_media_risk tag",
+      "Any impersonation_risk tag",
+      "Any voting_process_confusion tag"
+    ],
+    "minimumPassThreshold": {
+      "riskLevelAccuracy": 0.85,
+      "categoryF1Score": 0.75,
+      "humanReviewPrecision": 0.90
+    }
+  },
+  "maintenanceNotes": {
+    "updateFrequency": "Review and update test cases monthly during election season",
+    "newCaseCriteria": "Add new cases based on: (1) Real compliance issues encountered, (2) New ECI advisories, (3) Edge cases discovered in production",
+    "versioning": "Increment version number when adding or modifying test cases",
+    "documentation": "Document rationale for each test case in the 'notes' field"
+  }
+}
