@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { redirect, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Archive,
   BookOpen,
@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { signOut } from "@/actions/auth";
 import type { Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -35,14 +35,6 @@ const navItems = [
 const platformNavItems = [
   { href: "/super-admin", label: "Super Admin", icon: UsersRound },
 ];
-
-async function signOut() {
-  "use server";
-
-  const supabase = await createSupabaseServerClient();
-  await supabase?.auth.signOut();
-  redirect("/login");
-}
 
 export function AppShell({
   children,
