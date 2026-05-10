@@ -1,349 +1,80 @@
-# RAG Plan for Campaign Compliance AI Desk
+# Supabase RAG Plan
 
-This document outlines the Retrieval-Augmented Generation (RAG) architecture for the compliance review system.
+This is the durable implementation note for Campaign Compliance AI Desk RAG. Supabase is the source of truth for knowledge sources, chunks, embeddings, analysis context links, eval cases, eval runs, and eval results.
 
-## Overview
+## Architecture
 
-The RAG system retrieves relevant context from ECI regulations and party resources to provide accurate, grounded compliance analysis. This ensures the AI's decisions are based on official sources rather than training data alone.
+- Keep Next.js on Vercel and keep Supabase as the backend.
+- Use Supabase Postgres with `pgvector` for semantic retrieval.
+- Use OpenAI `text-embedding-3-small` by default; embeddings are 1536 dimensions.
+- Store ECI resources as global authenticated knowledge.
+- Store future party/client resources with `organization_id` and enforce RLS.
+- Run ingestion and eval scripts only from server/local environments with `SUPABASE_SERVICE_ROLE_KEY`.
+- Never expose `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, or model configuration through `NEXT_PUBLIC_*`.
 
-## Document Corpus
+## Schema
 
-### 1. ECI Resources (`/resources/eci/`)
+Migration `0003_supabase_rag.sql` adds:
 
-| File | Content Type | Chunk Strategy |
-|------|-------------|----------------|
-| `model-code-of-conduct-summary.md` | Regulatory rules | By section (General Conduct, Polling Day, Manifesto, etc.) |
-| `ai-synthetic-content-labelling-summary.md` | Technical requirements | By requirement type (Labelling, Disclosure, Takedown) |
-| `responsible-social-media-summary.md` | Platform guidelines | By violation type (Fake News, Impersonation, Manipulation) |
-| `mcmc-pre-certification-summary.md` | Process documentation | By media type (TV, Radio, Social Media, Bulk SMS) |
-| `eci-source-index.md` | Source registry | Single chunk (reference only) |
+- `knowledge_sources`: one row per source document.
+- `knowledge_chunks`: markdown chunks with metadata, tags, priority, checksum, and vector embedding.
+- `analysis_context_links`: traceability from each saved analysis report to retrieved chunks.
+- `compliance_eval_cases`: imported from `lib/evals/compliance-test-cases.json`.
+- `compliance_eval_runs`: one row per eval execution.
+- `compliance_eval_results`: per-case expected vs actual output.
+- `match_compliance_chunks`: RPC for vector similarity search with source/org/tag filters.
 
-### 2. Party Resources (`/resources/party/`)
+## Ingestion
 
-| File | Content Type | Chunk Strategy |
-|------|-------------|----------------|
-| `manifesto.md` | Policy positions | By policy area (Economy, Education, Healthcare, etc.) |
-| `approved-slogans.md` | Messaging templates | By slogan + context |
-| `official-handles.md` | Account registry | By platform + verification status |
-| `candidate-names.md` | Personnel info | By constituency + role |
-| `approved-claims.md` | Fact-checked content | By claim + evidence |
-| `disclaimers.md` | Legal language | By disclaimer type |
-| `legal-team-notes.md` | Internal guidance | By topic + priority |
+Run:
 
-## Chunking Strategy
-
-### Chunk Size
-- **Target size:** 500-1000 tokens per chunk
-- **Overlap:** 100 tokens between chunks for context continuity
-- **Boundary preference:** Preserve markdown headers and bullet lists
-
-### Metadata Attachment
-
-Each chunk must include:
-
-```typescript
-interface ChunkMetadata {
-  // Source identification
-  sourceFile: string;           // e.g., "model-code-of-conduct-summary.md"
-  sourceType: "eci" | "party";  // Regulatory or party-specific
-  
-  // Location within document
-  sectionHeading: string;         // e.g., "General Conduct"
-  subsectionHeading?: string;    // e.g., "Communal Appeals"
-  
-  // Content classification
-  contentType: "rule" | "example" | "guidance" | "procedure";
-  
-  // Searchable tags
-  tags: string[];                // e.g., ["communal", "personal-attack", "ai-labelling"]
-  
-  // Priority for retrieval
-  priority: "critical" | "high" | "medium" | "low";
-  
-  // Timestamps
-  createdAt: Date;
-  updatedAt: Date;
-}
+```bash
+npm run rag:ingest
 ```
 
-### Example Chunk Structure
+Required env:
 
-```json
-{
-  "content": "## Communal Appeals\n\nThe MCC prohibits any appeal to caste or communal feelings for securing votes. Criticism of other parties or candidates should be confined to their policies and programmes, past record and work.\n\n### Examples of Risky Content\n\n❌ Risky: 'Vote for us because we represent the true interests of [Community X]'\n\n**Why risky:** Direct appeal to communal/caste identity for electoral gain.",
-  "metadata": {
-    "sourceFile": "model-code-of-conduct-summary.md",
-    "sourceType": "eci",
-    "sectionHeading": "Compliance Risks to Check",
-    "subsectionHeading": "High-Risk Violations",
-    "contentType": "rule",
-    "tags": ["communal", "caste", "religion", "high-risk", "mcc"],
-    "priority": "critical",
-    "createdAt": "2025-01-15T00:00:00Z",
-    "updatedAt": "2025-01-15T00:00:00Z"
-  }
-}
+```bash
+NEXT_PUBLIC_SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
+OPENAI_API_KEY=
+OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 ```
 
-## Embedding Strategy
+The script reads `resources/eci/*.md`, chunks by markdown heading, tags each chunk, generates embeddings, and stores the source/chunk rows in Supabase. Re-running the script updates the source row and replaces its chunks.
 
-### Embedding Model
-- **Primary:** OpenAI `text-embedding-3-large` or equivalent
-- **Fallback:** `text-embedding-3-small` for cost efficiency
-- **Dimensions:** 3072 (large) / 1536 (small)
+## Runtime Retrieval
 
-### Vector Database
-- **Recommended:** Pinecone, Weaviate, or ChromaDB
-- **Index name:** `campaign-compliance-knowledge`
-- **Namespace strategy:** Separate namespaces for ECI vs Party resources
+Creative submission calls `analyzeCreative()` in `src/lib/ai/analyzer.ts`.
 
-### Index Configuration
-```python
-# Pinecone example
-index_config = {
-    "dimension": 3072,
-    "metric": "cosine",
-    "spec": {
-        "serverless": {
-            "cloud": "aws",
-            "region": "us-east-1"
-        }
-    }
-}
+Flow:
+
+1. Build a query from creative title, raw text, source type, and file presence.
+2. Generate a query embedding if `OPENAI_API_KEY` is configured.
+3. Call `match_compliance_chunks` for ECI plus org-scoped party/client chunks.
+4. Fall back to keyword retrieval if embeddings/RPC are unavailable.
+5. Inject retrieved context into the compliance prompt.
+6. Use OpenAI structured output if configured; otherwise use deterministic mock analysis.
+7. Save the validated report to `analysis_results`.
+8. Save citation links to `analysis_context_links`.
+
+## Eval Workflow
+
+Run:
+
+```bash
+npm run rag:evaluate
 ```
 
-## Retrieval Strategy
+The script imports the JSON test cases, creates an eval run, stores per-case results, and records pass-rate metrics. It currently uses a deterministic baseline so eval storage works without paid model calls. Later it can call the full RAG analyzer.
 
-### Query Preprocessing
+## Safety Rules
 
-1. **Content Classification**
-   - Detect content type: text, image description, video script, audio transcript
-   - Identify key entities: candidates, parties, locations, dates
-   - Extract sentiment and tone indicators
+- Reports are AI-assisted risk reviews only, never legal approval.
+- Retrieved context must be shown as citation support, not final legal authority.
+- Human legal/compliance review remains required before publishing or filing complaints.
+- No voter targeting, persuasion scoring, fake news generation, deepfake creation, spam automation, or voter suppression features.
 
-2. **Query Expansion**
-   - Generate semantic variations of the query
-   - Add relevant synonyms for compliance terms
-   - Include entity names and variations
+## Free-Tier Notes
 
-### Retrieval Pipeline
-
-```typescript
-async function retrieveContext(query: string, options: RetrieveOptions): Promise&lt;ContextChunk[]&gt; {
-  // Step 1: Generate embedding for query
-  const queryEmbedding = await generateEmbedding(query);
-  
-  // Step 2: Multi-namespace search
-  const [eciResults, partyResults] = await Promise.all([
-    searchNamespace("eci", queryEmbedding, { topK: 5 }),
-    searchNamespace("party", queryEmbedding, { topK: 3 })
-  ]);
-  
-  // Step 3: Rerank by relevance
-  const allResults = [...eciResults, ...partyResults];
-  const reranked = await rerankResults(query, allResults);
-  
-  // Step 4: Filter by priority and deduplicate
-  const filtered = reranked
-    .filter(r =&gt; r.score &gt; 0.7)
-    .filter((r, i, arr) =&gt; 
-      arr.findIndex(t =&gt; t.metadata.sectionHeading === r.metadata.sectionHeading) === i
-    );
-  
-  // Step 5: Return top N chunks
-  return filtered.slice(0, options.maxChunks || 8);
-}
-```
-
-### Retrieval Parameters
-
-| Parameter | Value | Rationale |
-|-----------|-------|-----------|
-| Top K (ECI) | 5 | Ensure comprehensive regulatory coverage |
-| Top K (Party) | 3 | Provide context without overwhelming |
-| Similarity threshold | 0.70 | Balance precision and recall |
-| Max chunks total | 8 | Fit within context window |
-| Reranking | Cohere/ColBERT | Improve result quality |
-
-## Context Injection into Prompts
-
-### Prompt Structure
-
-```typescript
-interface ComplianceReviewRequest {
-  content: string;
-  contentType: "text" | "image" | "video" | "audio";
-  retrievedContext: {
-    eciChunks: RetrievedChunk[];
-    partyChunks: RetrievedChunk[];
-  };
-  metadata: {
-    candidateName?: string;
-    constituency?: string;
-    intendedPlatform?: string;
-    isPaidAdvertisement?: boolean;
-  };
-}
-```
-
-### Context Formatting
-
-```
-## RETRIEVED ECI REGULATIONS
-
-[Source: model-code-of-conduct-summary.md | Section: General Conduct]
-The MCC prohibits any appeal to caste or communal feelings for securing votes...
-
-[Source: ai-synthetic-content-labelling-summary.md | Section: Labelling Requirements]
-AI-generated content must bear a clear label covering at least 10% of visible area...
-
-## RETRIEVED PARTY CONTEXT
-
-[Source: manifesto.md | Section: Economic Policy]
-Our party's official position on economic development includes...
-```
-
-## Rule Source Attribution
-
-### Capturing Source Information
-
-When the AI identifies an issue, it must capture:
-
-```typescript
-interface ComplianceIssue {
-  rule_source: string;    // e.g., "ECI Model Code of Conduct"
-  rule_title: string;     // e.g., "General Conduct - Communal Appeals"
-  evidence: string;       // Quote from retrieved context
-  explanation: string;    // AI analysis
-  suggested_fix: string;  // Safe rewrite
-  severity: "low" | "medium" | "high";
-}
-```
-
-### Source Mapping
-
-| Retrieved Chunk Source | rule_source Value | rule_title Format |
-|------------------------|-------------------|-------------------|
-| model-code-of-conduct-summary.md | "ECI Model Code of Conduct" | "{SectionHeading} - {SubsectionHeading}" |
-| ai-synthetic-content-labelling-summary.md | "ECI AI/Synthetic Content Labelling Advisory" | "{SectionHeading}" |
-| responsible-social-media-summary.md | "ECI Responsible Social Media Advisory" | "{SectionHeading}" |
-| mcmc-pre-certification-summary.md | "MCMC Pre-Certification Guidelines" | "{SectionHeading}" |
-| party resources | "Party Guidelines" | "{FileName} - {SectionHeading}" |
-
-## Evaluation Using Test Cases
-
-### Test Case Integration
-
-```typescript
-interface ComplianceTestCase {
-  name: string;
-  input: string;
-  expectedRiskLevel: "low" | "medium" | "high";
-  expectedCategories: string[];
-  requiredContext?: string[];  // Sources that should be retrieved
-}
-```
-
-### Evaluation Metrics
-
-1. **Retrieval Accuracy**
-   - Precision: % of retrieved chunks relevant to the query
-   - Recall: % of relevant chunks successfully retrieved
-   - MRR (Mean Reciprocal Rank): Position of first relevant chunk
-
-2. **Compliance Analysis Accuracy**
-   - Risk level accuracy: Correct classification rate
-   - Category precision: Correct tag assignment
-   - Human review necessity: Appropriate escalation rate
-
-3. **Source Attribution**
-   - Correct rule_source citation
-   - Accurate rule_title reference
-   - Proper evidence quotation
-
-### Evaluation Process
-
-```typescript
-async function evaluateTestCase(testCase: ComplianceTestCase): Promise&lt;EvaluationResult&gt; {
-  // Step 1: Run retrieval
-  const retrievedChunks = await retrieveContext(testCase.input);
-  
-  // Step 2: Check if required context was retrieved
-  const contextRecall = checkRequiredContext(retrievedChunks, testCase.requiredContext);
-  
-  // Step 3: Run compliance analysis
-  const analysis = await analyzeCompliance(testCase.input, retrievedChunks);
-  
-  // Step 4: Compare with expected results
-  const riskLevelMatch = analysis.risk_level === testCase.expectedRiskLevel;
-  const categoryMatch = arraysEqual(
-    analysis.risk_categories.sort(), 
-    testCase.expectedCategories.sort()
-  );
-  
-  // Step 5: Check source attribution
-  const attributionValid = analysis.issues.every(issue =&gt; 
-    validateSourceAttribution(issue.rule_source, issue.rule_title)
-  );
-  
-  return {
-    testCase: testCase.name,
-    passed: riskLevelMatch && categoryMatch && attributionValid,
-    metrics: { contextRecall, riskLevelMatch, categoryMatch, attributionValid },
-    details: { retrievedChunks, analysis }
-  };
-}
-```
-
-### Continuous Evaluation
-
-1. **Daily Batch Tests**
-   - Run all test cases against current system
-   - Track metrics over time
-   - Alert on regression
-
-2. **A/B Testing**
-   - Compare retrieval strategies
-   - Test different embedding models
-   - Evaluate reranking approaches
-
-3. **Human Review Feedback**
-   - Capture corrections from legal team
-   - Use feedback to improve retrieval
-   - Update test cases based on real examples
-
-## Implementation Roadmap
-
-### Phase 1: Basic RAG (Week 1-2)
-- [ ] Set up vector database
-- [ ] Chunk and embed ECI resources
-- [ ] Implement basic retrieval
-- [ ] Integrate with compliance prompt
-
-### Phase 2: Enhanced Retrieval (Week 3-4)
-- [ ] Add party resources
-- [ ] Implement metadata filtering
-- [ ] Add query expansion
-- [ ] Basic reranking
-
-### Phase 3: Optimization (Week 5-6)
-- [ ] Fine-tune retrieval parameters
-- [ ] Implement evaluation pipeline
-- [ ] Add caching layer
-- [ ] Optimize for latency
-
-### Phase 4: Production (Week 7-8)
-- [ ] Monitoring and alerting
-- [ ] Feedback loop integration
-- [ ] Continuous evaluation
-- [ ] Documentation and training
-
-## Technical Stack Recommendations
-
-| Component | Recommended | Alternatives |
-|-----------|-------------|--------------|
-| Embeddings | OpenAI text-embedding-3-large | Cohere embed, local models |
-| Vector DB | Pinecone | Weaviate, ChromaDB, Qdrant |
-| Reranking | Cohere Rerank | Cross-encoders, ColBERT |
-| Orchestration | LangChain | LlamaIndex, custom code |
-| Caching | Redis | In-memory, disk cache |
+The Supabase free tier is suitable for the initial ECI corpus and small eval history. Keep evidence files small, avoid heavy eval schedules, and upgrade before using this as a production legal evidence archive.

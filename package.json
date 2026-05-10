@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "rag:ingest": "node scripts/rag-ingest.mjs",
+    "rag:evaluate": "node scripts/rag-evaluate.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.3",

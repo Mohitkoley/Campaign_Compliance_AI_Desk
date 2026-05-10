@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 
-import { analyzeCreativeMock } from "@/lib/ai/mock";
+import { analyzeCreative } from "@/lib/ai/analyzer";
 import { storageBucket } from "@/lib/env";
 import { requireUser } from "@/lib/auth";
 import type { SourceType } from "@/lib/types";
@@ -67,14 +67,19 @@ export async function createCreative(formData: FormData) {
     throw new Error(creativeError?.message ?? "Unable to create creative.");
   }
 
-  const report = analyzeCreativeMock({
-    title,
-    rawText,
-    sourceType,
-    hasFile: Boolean(filePath),
+  const analysis = await analyzeCreative({
+    supabase: context.supabase,
+    input: {
+      title,
+      rawText,
+      sourceType,
+      hasFile: Boolean(filePath),
+      organizationId: context.profile.organization_id,
+    },
   });
+  const { report } = analysis;
 
-  const { error: analysisError } = await context.supabase
+  const { data: analysisRow, error: analysisError } = await context.supabase
     .from("analysis_results")
     .insert({
       organization_id: context.profile.organization_id,
@@ -88,12 +93,28 @@ export async function createCreative(formData: FormData) {
       human_review_required: report.human_review_required,
       final_recommendation: report.final_recommendation,
       report,
-      model_name: "mock-compliance-analyzer",
-      prompt_version: "mock-v1",
-    });
+      model_name: analysis.modelName,
+      prompt_version: analysis.promptVersion,
+    })
+    .select("id")
+    .single();
 
-  if (analysisError) {
-    throw new Error(analysisError.message);
+  if (analysisError || !analysisRow) {
+    throw new Error(analysisError?.message ?? "Unable to create analysis report.");
+  }
+
+  if (analysis.retrievedContext.length > 0) {
+    await context.supabase.from("analysis_context_links").insert(
+      analysis.retrievedContext.map((chunk) => ({
+        organization_id: context.profile.organization_id,
+        analysis_result_id: analysisRow.id,
+        creative_id: creative.id,
+        knowledge_chunk_id: chunk.chunk_id,
+        rank: chunk.rank,
+        similarity: chunk.similarity,
+        quoted_context: chunk.quoted_context,
+      })),
+    );
   }
 
   await context.supabase.from("audit_logs").insert({
@@ -104,7 +125,11 @@ export async function createCreative(formData: FormData) {
     action: "creative.created_and_analyzed",
     entity_type: "creative",
     entity_id: creative.id,
-    metadata: { source_type: sourceType, mock_analysis: true },
+    metadata: {
+      source_type: sourceType,
+      analyzer_mode: report.analyzer_mode,
+      retrieved_context_count: analysis.retrievedContext.length,
+    },
   });
 
   await context.supabase.from("vault_items").insert({

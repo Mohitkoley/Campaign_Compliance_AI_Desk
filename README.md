@@ -14,7 +14,7 @@ The product is intentionally limited to compliance review and record keeping. It
 
 - Next.js App Router with TypeScript
 - Tailwind CSS
-- Supabase Auth, Postgres, RLS, and private Storage
+- Supabase Auth, Postgres, RLS, private Storage, and Vector (`pgvector`)
 - Server Actions for workflow mutations
 - Vercel-ready environment configuration
 
@@ -39,7 +39,7 @@ NEXT_PUBLIC_SUPABASE_URL=...
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
 ```
 
-Apply the database migration in `supabase/migrations/0001_campaign_compliance_ai_desk.sql` using the Supabase SQL editor or Supabase CLI.
+Apply the database migrations in `supabase/migrations/` using the Supabase SQL editor, connector, or Supabase CLI.
 
 Run the app:
 
@@ -56,6 +56,33 @@ Open `http://localhost:3000`.
 - RLS limits reads and writes to the user's organization.
 - Roles are stored in `profiles`, not user-editable metadata.
 - Storage files are private and stored under the organization ID prefix.
+
+## Supabase RAG
+
+Migration `0003_supabase_rag.sql` enables Supabase `pgvector` and adds knowledge, citation, and eval tables. ECI knowledge is global to authenticated users; future party/client knowledge remains organization-scoped through RLS.
+
+Required server-only env vars for ingestion and AI-backed retrieval:
+
+```bash
+SUPABASE_SERVICE_ROLE_KEY=...
+OPENAI_API_KEY=...
+OPENAI_EMBEDDING_MODEL=text-embedding-3-small
+OPENAI_ANALYSIS_MODEL=gpt-4o-mini
+```
+
+Ingest ECI markdown resources:
+
+```bash
+npm run rag:ingest
+```
+
+Run the compliance eval baseline and store results:
+
+```bash
+npm run rag:evaluate
+```
+
+The app falls back to deterministic mock analysis if OpenAI is not configured. Source citations appear on reports after ingestion and retrieval succeed.
 
 ## Super Admin
 
@@ -93,5 +120,8 @@ Do not position this app as political persuasion, voter targeting, automated cam
 
 ```bash
 npm run lint
+npm run typecheck
 npm run build
+npm run rag:ingest
+npm run rag:evaluate
 ```

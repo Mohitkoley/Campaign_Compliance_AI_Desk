@@ -12,6 +12,7 @@ const aiWords = ["ai generated", "synthetic", "deepfake", "edited", "morphed"];
 const mcmcWords = ["vote for", "elect", "support", "campaign", "advertisement"];
 const sensitiveWords = ["caste", "religion", "temple", "mosque", "church"];
 const votingWords = ["polling date", "voting date", "evm", "booth", "polling place"];
+const manipulatedWords = ["deepfake", "morphed", "manipulated", "fabricated", "fake screenshot"];
 
 function includesAny(text: string, words: string[]) {
   return words.some((word) => text.includes(word));
@@ -24,8 +25,10 @@ export function analyzeCreativeMock(input: AnalyzeInput): AnalysisReport {
 
   if (input.hasFile && input.sourceType !== "text" && !includesAny(text, aiWords)) {
     categories.add("ai_label_missing");
+    categories.add("synthetic_content_disclosure_needed");
     issues.push({
-      rule: "AI/synthetic content labelling",
+      rule_source: "ECI AI/Synthetic Content Labelling Advisory",
+      rule_title: "Labelling Requirements",
       evidence: "Uploaded media does not include an explicit AI/synthetic disclosure in the submitted text.",
       explanation:
         "Campaign media that is AI-generated, digitally enhanced, or synthetic may need a clear disclosure before publication.",
@@ -36,9 +39,10 @@ export function analyzeCreativeMock(input: AnalyzeInput): AnalysisReport {
   }
 
   if (includesAny(text, mcmcWords) || input.sourceType !== "text") {
-    categories.add("mcmc_review_needed");
+    categories.add("mcmc_review_likely_required");
     issues.push({
-      rule: "MCMC pre-certification risk",
+      rule_source: "MCMC Pre-Certification Guidelines",
+      rule_title: "Political Advertisement Pre-Certification",
       evidence: "The creative appears to be political promotional material or campaign media.",
       explanation:
         "Political advertisements on electronic, digital, and social platforms may need MCMC pre-certification before use.",
@@ -52,7 +56,8 @@ export function analyzeCreativeMock(input: AnalyzeInput): AnalysisReport {
     categories.add("uncited_claim");
     categories.add("misinformation_risk");
     issues.push({
-      rule: "Unsupported or high-risk claim",
+      rule_source: "ECI Model Code of Conduct",
+      rule_title: "General Conduct - Unverified Allegations",
       evidence: "The content includes strong claims or accusations that may need evidence.",
       explanation:
         "Unverified claims can create misinformation and legal/compliance risk if published without substantiation.",
@@ -66,7 +71,8 @@ export function analyzeCreativeMock(input: AnalyzeInput): AnalysisReport {
     categories.add("religion_or_caste_sensitive");
     categories.add("needs_legal_review");
     issues.push({
-      rule: "Religion/caste/community sensitivity",
+      rule_source: "ECI Model Code of Conduct",
+      rule_title: "General Conduct - Communal Appeals",
       evidence: "The content references identity-sensitive terms.",
       explanation:
         "Campaign appeals or criticism framed around religion, caste, community, language, or region require careful human review.",
@@ -80,12 +86,29 @@ export function analyzeCreativeMock(input: AnalyzeInput): AnalysisReport {
     categories.add("voting_process_confusion");
     categories.add("needs_legal_review");
     issues.push({
-      rule: "Voting process accuracy",
+      rule_source: "ECI Responsible Social Media Advisory",
+      rule_title: "Voting Process Accuracy",
       evidence: "The content mentions voting dates, polling places, EVMs, or official election process details.",
       explanation:
         "Any incorrect voting-process detail can mislead voters and should be checked against official sources.",
       suggested_fix:
         "Verify against official ECI/local election authority sources and include source references in the review record.",
+      severity: "high",
+    });
+  }
+
+  if (includesAny(text, manipulatedWords)) {
+    categories.add("manipulated_media_risk");
+    categories.add("impersonation_risk");
+    categories.add("needs_legal_review");
+    issues.push({
+      rule_source: "ECI Responsible Social Media Advisory",
+      rule_title: "Manipulated Media and Impersonation",
+      evidence: "The content references potentially manipulated or fabricated media.",
+      explanation:
+        "AI-assisted risk review indicates this may require verification before any publication, complaint, or escalation.",
+      suggested_fix:
+        "Verify the original source, preserve the evidence record, and route the item to human legal/compliance review.",
       severity: "high",
     });
   }
@@ -101,7 +124,7 @@ export function analyzeCreativeMock(input: AnalyzeInput): AnalysisReport {
     risk_level: riskLevel,
     risk_categories: Array.from(categories),
     ai_label_required: categories.has("ai_label_missing"),
-    mcmc_review_likely_required: categories.has("mcmc_review_needed"),
+    mcmc_review_likely_required: categories.has("mcmc_review_likely_required"),
     issues,
     safe_rewrite_suggestions:
       issues.length > 0
@@ -116,7 +139,8 @@ export function analyzeCreativeMock(input: AnalyzeInput): AnalysisReport {
     human_review_required: issues.length > 0,
     final_recommendation:
       issues.length > 0
-        ? "AI-assisted risk detection found items for human review. Do not treat this as legal approval."
-        : "No major risk was detected by the mock checker, but human review remains required before publishing.",
+        ? "AI-assisted risk review indicates possible compliance issues. Human legal/compliance review is required before publication."
+        : "AI-assisted risk review indicates no immediate compliance concerns. Human review remains required before publishing.",
+    analyzer_mode: "mock",
   };
 }

@@ -40,11 +40,24 @@ export type ReviewDecision =
   | "legal_review";
 
 export type AnalysisIssue = {
-  rule: string;
+  rule_source: string;
+  rule_title: string;
   evidence: string;
   explanation: string;
   suggested_fix: string;
   severity: RiskLevel;
+};
+
+export type RetrievedContextSummary = {
+  chunk_id: string;
+  source_title: string;
+  source_path: string;
+  source_type: "eci" | "party" | "client";
+  section_heading: string;
+  subsection_heading?: string | null;
+  similarity: number;
+  rank: number;
+  quoted_context: string;
 };
 
 export type AnalysisReport = {
@@ -56,6 +69,8 @@ export type AnalysisReport = {
   safe_rewrite_suggestions: string[];
   human_review_required: boolean;
   final_recommendation: string;
+  retrieved_context?: RetrievedContextSummary[];
+  analyzer_mode?: "mock" | "openai";
 };
 
 export type Profile = {

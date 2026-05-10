@@ -39,6 +39,48 @@ type HumanReview = {
   created_at: string;
 };
 
+type ContextLink = {
+  id: string;
+  rank: number;
+  similarity: number;
+  quoted_context: string;
+  knowledge_chunks: {
+    section_heading: string;
+    subsection_heading: string | null;
+    knowledge_sources: {
+      title: string;
+      source_path: string;
+      source_type: string;
+    } | null;
+  } | null;
+};
+
+type RawContextLink = Omit<ContextLink, "knowledge_chunks"> & {
+  knowledge_chunks:
+    | (Omit<NonNullable<ContextLink["knowledge_chunks"]>, "knowledge_sources"> & {
+        knowledge_sources:
+          | NonNullable<NonNullable<ContextLink["knowledge_chunks"]>["knowledge_sources"]>
+          | NonNullable<NonNullable<ContextLink["knowledge_chunks"]>["knowledge_sources"]>[];
+      })
+    | Array<
+        Omit<NonNullable<ContextLink["knowledge_chunks"]>, "knowledge_sources"> & {
+          knowledge_sources:
+            | NonNullable<NonNullable<ContextLink["knowledge_chunks"]>["knowledge_sources"]>
+            | NonNullable<NonNullable<ContextLink["knowledge_chunks"]>["knowledge_sources"]>[];
+        }
+      >
+    | null;
+};
+
+function issueRuleTitle(issue: AnalysisReport["issues"][number]) {
+  const legacy = issue as AnalysisReport["issues"][number] & { rule?: string };
+  return issue.rule_title ?? legacy.rule ?? "Compliance rule";
+}
+
+function issueRuleSource(issue: AnalysisReport["issues"][number]) {
+  return issue.rule_source ?? "Compliance guidance";
+}
+
 export default async function CreativeReportPage({
   params,
 }: {
@@ -74,6 +116,31 @@ export default async function CreativeReportPage({
   const creative = creativeResult.data as Creative;
   const analysis = analysisResult.data as AnalysisRow | null;
   const reviews = (reviewsResult.data ?? []) as HumanReview[];
+  const contextLinksResult = analysis
+    ? await context.supabase
+        .from("analysis_context_links")
+        .select(
+          "id, rank, similarity, quoted_context, knowledge_chunks(section_heading, subsection_heading, knowledge_sources(title, source_path, source_type))",
+        )
+        .eq("analysis_result_id", analysis.id)
+        .order("rank", { ascending: true })
+    : { data: [] };
+  const contextLinks = ((contextLinksResult.data ?? []) as unknown as RawContextLink[])
+    .map((link) => {
+      const chunk = Array.isArray(link.knowledge_chunks)
+        ? link.knowledge_chunks[0]
+        : link.knowledge_chunks;
+      const source = chunk
+        ? Array.isArray(chunk.knowledge_sources)
+          ? chunk.knowledge_sources[0]
+          : chunk.knowledge_sources
+        : null;
+
+      return {
+        ...link,
+        knowledge_chunks: chunk ? { ...chunk, knowledge_sources: source ?? null } : null,
+      };
+    }) as ContextLink[];
   let signedFileUrl: string | null = null;
 
   if (creative.file_path) {
@@ -169,11 +236,16 @@ export default async function CreativeReportPage({
                   <tbody className="divide-y divide-border">
                     {analysis.issues.length > 0 ? (
                       analysis.issues.map((issue) => (
-                        <tr key={`${issue.rule}-${issue.evidence}`}>
+                        <tr key={`${issueRuleTitle(issue)}-${issue.evidence}`}>
                           <td className="px-4 py-3">
                             <RiskBadge level={issue.severity} />
                           </td>
-                          <td className="px-4 py-3 font-medium">{issue.rule}</td>
+                          <td className="px-4 py-3">
+                            <p className="font-medium">{issueRuleTitle(issue)}</p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {issueRuleSource(issue)}
+                            </p>
+                          </td>
                           <td className="px-4 py-3 text-muted-foreground">
                             {issue.evidence}
                           </td>
@@ -223,6 +295,49 @@ export default async function CreativeReportPage({
                   {analysis.prompt_version ?? "unknown"}
                 </p>
               </div>
+            </section>
+
+            <section className="rounded-lg border border-border bg-surface p-6">
+              <h2 className="text-lg font-semibold">Retrieved source context</h2>
+              {contextLinks.length > 0 ? (
+                <div className="mt-4 grid gap-3">
+                  {contextLinks.map((link) => {
+                    const chunk = link.knowledge_chunks;
+                    const source = chunk?.knowledge_sources;
+
+                    return (
+                      <div
+                        key={link.id}
+                        className="rounded-md border border-border bg-surface-strong p-4"
+                      >
+                        <div className="flex flex-wrap items-center gap-2 text-sm">
+                          <StatusBadge value={`rank ${link.rank}`} />
+                          <span className="font-medium">
+                            {source?.title ?? "Knowledge source"}
+                          </span>
+                          <span className="text-muted-foreground">
+                            {chunk?.section_heading ?? "Section"} · similarity{" "}
+                            {Number(link.similarity).toFixed(3)}
+                          </span>
+                        </div>
+                        {source?.source_path ? (
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            {source.source_type} · {source.source_path}
+                          </p>
+                        ) : null}
+                        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                          {link.quoted_context}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-muted-foreground">
+                  No RAG source context was linked to this report. Run ingestion and
+                  configure embeddings to enable citations.
+                </p>
+              )}
             </section>
           </div>
         ) : (
