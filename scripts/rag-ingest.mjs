@@ -112,11 +112,36 @@ function chunkMarkdown(markdown) {
   });
 }
 
+function getEmbeddingConfig() {
+  const oaibestKey = process.env.OAIBEST_API_KEY;
+  const oaibestUrl = process.env.OAIBEST_BASE_URL;
+  if (oaibestKey && oaibestUrl) {
+    return { 
+      apiKey: oaibestKey, 
+      endpoint: `${oaibestUrl}/v1/embeddings` 
+    };
+  }
+  const openaiKey = process.env.OPENAI_API_KEY;
+  if (openaiKey) {
+    return { 
+      apiKey: openaiKey, 
+      endpoint: "https://api.openai.com/v1/embeddings" 
+    };
+  }
+  return { 
+    apiKey: null, 
+    endpoint: "https://api.openai.com/v1/embeddings" 
+  };
+}
+
 async function embed(content) {
-  const response = await fetch("https://api.openai.com/v1/embeddings", {
+  const { apiKey, endpoint } = getEmbeddingConfig();
+  if (!apiKey) throw new Error("No API key configured");
+  
+  const response = await fetch(endpoint, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${requiredEnv("OPENAI_API_KEY")}`,
+      Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({

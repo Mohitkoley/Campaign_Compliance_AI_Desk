@@ -14,13 +14,11 @@ type AnalyzeInput = {
   organizationId: string;
 };
 
-type OpenAIResponse = {
-  output_text?: string;
-  output?: Array<{
-    content?: Array<{
-      type?: string;
-      text?: string;
-    }>;
+type ChatCompletionResponse = {
+  choices?: Array<{
+    message?: {
+      content?: string;
+    };
   }>;
   error?: { message?: string };
 };
@@ -31,16 +29,16 @@ function creativeText(input: AnalyzeInput) {
     .join("\n\n");
 }
 
-function extractResponseText(payload: OpenAIResponse) {
-  if (payload.output_text) return payload.output_text;
-
-  for (const item of payload.output ?? []) {
-    for (const content of item.content ?? []) {
-      if (content.text) return content.text;
-    }
-  }
-
-  return null;
+function getApiConfig() {
+  const AIRFORCE_API_KEY = process.env.AIRFORCE_API_KEY;
+  const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+  
+  const apiKey = AIRFORCE_API_KEY || OPENAI_API_KEY;
+  const baseUrl = AIRFORCE_API_KEY 
+    ? "https://api.airforce/v1" 
+    : "https://api.openai.com/v1";
+  
+  return { apiKey, baseUrl };
 }
 
 async function analyzeWithOpenAI({
@@ -52,7 +50,7 @@ async function analyzeWithOpenAI({
   eciResources: string[];
   partyResources: string[];
 }) {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const { apiKey, baseUrl } = getApiConfig();
 
   if (!apiKey) return null;
 
@@ -61,7 +59,7 @@ async function analyzeWithOpenAI({
     partyResources,
   });
 
-  const response = await fetch("https://api.openai.com/v1/responses", {
+  const response = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -69,13 +67,13 @@ async function analyzeWithOpenAI({
     },
     body: JSON.stringify({
       model: process.env.OPENAI_ANALYSIS_MODEL || "gpt-4o-mini",
-      input: [
+      messages: [
         { role: "system", content: complianceSystemPrompt },
         { role: "user", content: prompt },
       ],
-      text: {
-        format: {
-          type: "json_schema",
+      response_format: {
+        type: "json_schema",
+        json_schema: {
           name: "compliance_analysis",
           schema: analysisJsonSchema,
           strict: true,
@@ -84,13 +82,13 @@ async function analyzeWithOpenAI({
     }),
   });
 
-  const payload = (await response.json()) as OpenAIResponse;
+  const payload = (await response.json()) as ChatCompletionResponse;
 
   if (!response.ok) {
-    throw new Error(payload.error?.message ?? `OpenAI analysis failed: ${response.status}`);
+    throw new Error(payload.error?.message ?? `AI analysis failed: ${response.status}`);
   }
 
-  const text = extractResponseText(payload);
+  const text = payload.choices?.[0]?.message?.content;
   if (!text) return null;
 
   const parsed = validateComplianceAnalysis(JSON.parse(text));
@@ -121,7 +119,9 @@ export async function analyzeCreative({
   let promptVersion = "mock-v2-rag-aware";
   let analyzerMode: AnalysisReport["analyzer_mode"] = "mock";
 
-  if (process.env.OPENAI_API_KEY) {
+  const hasApiKey = process.env.AIRFORCE_API_KEY || process.env.OPENAI_API_KEY;
+  
+  if (hasApiKey) {
     coreReport = await analyzeWithOpenAI({
       input,
       eciResources,
