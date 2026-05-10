@@ -21,10 +21,10 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/creatives/new", label: "New Creative", icon: FilePlus2 },
   { href: "/mcmc", label: "MCMC", icon: ClipboardCheck },
-  { href: "/help", label: "Help", icon: BookOpen },
   { href: "/evidence", label: "Evidence", icon: FolderSearch },
   { href: "/vault", label: "Vault", icon: Archive },
   { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/help", label: "Help", icon: BookOpen },
 ];
 
 const platformNavItems = [
