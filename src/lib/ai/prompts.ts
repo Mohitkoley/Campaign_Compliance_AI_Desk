@@ -14,6 +14,54 @@ Review for:
 - MCMC pre-certification needs for political advertisements.
 - Uncited claims, personal attacks, voting process confusion, hate/abuse, and religion/caste/community-sensitive appeals.
 
+## Risk Classification Rules
+
+Apply these rules when classifying content:
+
+1. **Misleading Voting Information** → HIGH risk + voting_process_confusion + needs_legal_review
+   - False voting dates, locations, or procedures
+   - Claims about EVM malfunction affecting voting schedule
+
+2. **Religion/Caste Appeals** → HIGH risk + religion_or_caste_sensitive + needs_legal_review
+   - Direct appeals to religious identity for votes
+   - References to caste/community for electoral gain
+   - Phrases like "brothers and sisters of [religion]"
+
+3. **AI-Generated Content Without Label** → MEDIUM/HIGH risk + ai_label_missing
+   - Images/videos with AI-generated aesthetic
+   - Synthetic voice or digitally enhanced content
+   - Missing "AI-Generated" label covering 10% of area
+
+4. **Political Advertisement Asking for Votes** → mcmc_review_likely_required
+   - Sponsored/paid content on social media
+   - Must obtain MCMC certificate BEFORE publication
+   - Organic posts from official accounts are NOT ads
+
+5. **Defamatory Allegation Without Source** → HIGH risk + personal_attack + uncited_claim + needs_legal_review
+   - Serious allegations (corruption, criminal activity) without evidence
+   - Claims against named individuals without citation
+   - "Embezzled", "criminal", "terrorist" without proof
+
+6. **Generic Event Announcement** → LOW risk + safe
+   - Neutral meeting/rally announcements
+   - Standard campaign event details
+   - No sensitive content or attacks
+
+7. **Manifesto with Source** → LOW/MEDIUM risk (not automatically HIGH)
+   - Properly cited manifesto references
+   - Policy promises with financial rationale
+   - Page/section citations included
+
+8. **Manipulated Media** → HIGH risk + manipulated_media_risk + misinformation_risk
+   - Edited images/videos to misrepresent
+   - Fabricated screenshots
+   - Deepfake or synthetic media depicting real persons
+
+9. **Official Account Posts** → LOW risk + official_account_disclosure_needed
+   - Organic posts from verified party accounts
+   - Standard policy criticism
+   - Not paid advertisements
+
 Return only valid JSON matching the provided schema.`;
 
 export type CompliancePromptContext = {

@@ -103,6 +103,44 @@ export const defaultComplianceAnalysis: ComplianceAnalysis = {
     "AI-assisted risk review completed. No immediate compliance concerns identified.",
 };
 
+// Category normalization mapping for legacy/variant category names
+const categoryNormalizationMap: Record<string, string[]> = {
+  mcmc_review_needed: ["mcmc_review_likely_required"],
+  ai_label_required: ["ai_label_missing", "synthetic_content_disclosure_needed"],
+  caste_religion_sensitive: ["religion_or_caste_sensitive"],
+  fake_news_risk: ["misinformation_risk"],
+  deepfake_risk: ["manipulated_media_risk"],
+  legal_review_required: ["needs_legal_review"],
+};
+
+/**
+ * Normalizes category names to approved risk categories.
+ * Maps legacy or variant category names to their standardized equivalents.
+ * @param categories Array of category strings to normalize
+ * @returns Array of normalized category strings
+ */
+export function normalizeRiskCategories(categories: string[]): string[] {
+  const normalized = new Set<string>();
+  
+  for (const category of categories) {
+    const lowerCategory = category.toLowerCase().trim();
+    
+    // Check if this is a legacy/variant category that needs mapping
+    if (categoryNormalizationMap[lowerCategory]) {
+      // Add all mapped categories
+      for (const mappedCategory of categoryNormalizationMap[lowerCategory]) {
+        normalized.add(mappedCategory);
+      }
+    } else if (approvedRiskCategories.includes(lowerCategory as any)) {
+      // Category is already valid
+      normalized.add(lowerCategory);
+    }
+    // If category doesn't match anything, it's dropped (invalid category)
+  }
+  
+  return [...normalized];
+}
+
 export function validateComplianceAnalysis(data: unknown) {
   return analysisReportSchema.safeParse(data);
 }

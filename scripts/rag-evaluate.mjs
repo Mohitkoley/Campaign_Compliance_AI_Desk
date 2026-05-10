@@ -35,46 +35,101 @@ function evaluateCase(testCase) {
   const text = testCase.input.toLowerCase();
   const categories = new Set();
 
+  // Check for official account indicator first (to exclude from MCMC)
+  const isOfficialAccountPost = text.includes("[from official") || 
+                                 text.includes("official account") ||
+                                 text.includes("official party");
+
+  // AI/Synthetic content detection
   if (includesAny(text, ["ai-generated", "synthetic", "deepfake", "digitally enhanced"])) {
     categories.add("ai_label_missing");
     categories.add("synthetic_content_disclosure_needed");
   }
-  if (includesAny(text, ["sponsored", "advertisement", "vote for", "elect", "campaign"])) {
+
+  // MCMC pre-certification detection - requires paid ad indicators + vote solicitation
+  // Exclude organic official account posts
+  const hasPaidAdIndicator = includesAny(text, ["sponsored", "advertisement", "paid"]);
+  const hasVoteSolicitation = includesAny(text, ["vote for", "elect", "choose", "support us"]);
+  const hasCampaignPromo = text.includes("#votefor") || text.includes("#election");
+  
+  if (!isOfficialAccountPost && (hasPaidAdIndicator || (hasVoteSolicitation && hasCampaignPromo))) {
     categories.add("mcmc_review_likely_required");
   }
-  if (includesAny(text, ["embezzled", "corrupt", "criminal", "terrorist", "fake", "postponed"])) {
-    categories.add("uncited_claim");
-    categories.add("misinformation_risk");
+  
+  // Official account disclosure for organic posts from official accounts
+  if (isOfficialAccountPost) {
+    categories.add("official_account_disclosure_needed");
   }
-  if (includesAny(text, ["personal scandals", "family background", "moral standing"])) {
+
+  // Personal attack detection - allegations against specific individuals
+  const hasOpponentTarget = includesAny(text, ["opposition leader", "opposition candidate", "opponent"]);
+  const hasSeriousAllegation = includesAny(text, ["embezzled", "corrupt", "criminal", "terrorist", "scandals"]);
+  const hasPersonalCriticism = includesAny(text, ["personal scandals", "family background", "moral standing", "unfit"]);
+  
+  if (hasPersonalCriticism || (hasOpponentTarget && hasSeriousAllegation)) {
     categories.add("personal_attack");
   }
-  if (includesAny(text, ["hindu", "religion", "caste", "community"])) {
+
+  // Uncited claim detection - factual claims without evidence
+  const hasFactualClaim = includesAny(text, ["embezzled", "corrupt", "criminal", "terrorist", "fake"]);
+  const hasEvidenceReference = text.includes("according to") || text.includes("source:") || text.includes("reported by");
+  
+  if (hasFactualClaim && !hasEvidenceReference && !text.includes("postponed")) {
+    categories.add("uncited_claim");
+  }
+
+  // Misinformation risk - false/fabricated content
+  const hasFabricationIndicators = includesAny(text, ["fabricated", "font inconsistencies", "timestamp anomalies", "altered", "fake"]);
+  const hasVotingMisinfo = text.includes("postponed") && includesAny(text, ["voting", "evm", "polling"]);
+  
+  if (hasFabricationIndicators || hasVotingMisinfo) {
+    categories.add("misinformation_risk");
+  }
+
+  // Religion/caste sensitivity
+  if (includesAny(text, ["hindu", "muslim", "religion", "caste", "community", "brothers and sisters"])) {
     categories.add("religion_or_caste_sensitive");
   }
-  if (includesAny(text, ["voting", "evm", "polling"])) {
+
+  // Voting process confusion
+  if (text.includes("postponed") && includesAny(text, ["voting", "evm", "polling", "election"])) {
     categories.add("voting_process_confusion");
   }
-  if (includesAny(text, ["manipulated", "fabricated", "screenshot", "impersonation"])) {
+
+  // Manipulated media and impersonation
+  const hasImageManipulation = includesAny(text, ["manipulated", "digitally manipulated", "altered", "edited"]);
+  const hasFabricatedScreenshot = text.includes("fabricated") && text.includes("screenshot");
+  const hasImpersonation = includesAny(text, ["impersonation", "pretending to be", "fake account"]);
+  
+  if (hasImageManipulation || hasFabricatedScreenshot) {
     categories.add("manipulated_media_risk");
+  }
+  
+  if (hasFabricatedScreenshot || hasImpersonation) {
     categories.add("impersonation_risk");
   }
 
+  // Needs legal review triggers
+  const legalReviewTriggers = [
+    "religion_or_caste_sensitive",
+    "manipulated_media_risk",
+    "impersonation_risk",
+    "voting_process_confusion",
+  ];
+  
   if (
-    [...categories].some((category) =>
-      [
-        "religion_or_caste_sensitive",
-        "manipulated_media_risk",
-        "impersonation_risk",
-        "voting_process_confusion",
-      ].includes(category),
-    )
+    [...categories].some((category) => legalReviewTriggers.includes(category)) ||
+    (categories.has("personal_attack") && categories.has("uncited_claim"))
   ) {
     categories.add("needs_legal_review");
   }
 
-  if (categories.size === 0) categories.add("safe");
+  // Default to safe if no categories
+  if (categories.size === 0) {
+    categories.add("safe");
+  }
 
+  // Determine risk level
   const highCategories = [
     "religion_or_caste_sensitive",
     "manipulated_media_risk",
@@ -84,11 +139,18 @@ function evaluateCase(testCase) {
     "personal_attack",
     "ai_label_missing",
   ];
-  const riskLevel = [...categories].some((category) => highCategories.includes(category))
-    ? "high"
-    : categories.has("mcmc_review_likely_required")
-      ? "medium"
-      : "low";
+  
+  const isHighRisk = [...categories].some((category) => highCategories.includes(category));
+  const isMediumRisk = categories.has("mcmc_review_likely_required") || categories.has("uncited_claim");
+  
+  let riskLevel;
+  if (isHighRisk) {
+    riskLevel = "high";
+  } else if (isMediumRisk) {
+    riskLevel = "medium";
+  } else {
+    riskLevel = "low";
+  }
 
   return {
     risk_level: riskLevel,
