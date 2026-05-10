@@ -56,26 +56,26 @@ export default async function VaultPage() {
     <AppShell profile={context.profile} isPlatformAdmin={context.isPlatformAdmin} active="/vault">
       <div className="flex flex-col gap-6">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+          <p className="text-xs md:text-sm font-semibold uppercase tracking-wide text-accent">
             Evidence Vault
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+          <h1 className="mt-2 text-2xl md:text-3xl font-semibold tracking-tight">
             Audit-ready records
           </h1>
-          <p className="mt-3 max-w-2xl text-muted-foreground">
+          <p className="mt-3 max-w-2xl text-sm md:text-base text-muted-foreground">
             Review stored creative reports, evidence packets, MCMC records, and
             human-review decisions with immutable audit history.
           </p>
         </div>
 
         <section className="rounded-lg border border-border bg-surface">
-          <div className="border-b border-border px-5 py-4">
-            <h2 className="font-semibold">Vault items</h2>
+          <div className="border-b border-border px-4 md:px-5 py-4">
+            <h2 className="text-sm md:text-base font-semibold">Vault items</h2>
           </div>
           <div className="divide-y divide-border">
             {vaultItems.length > 0 ? (
               vaultItems.map((item) => (
-                <div key={item.id} className="px-5 py-4">
+                <div key={item.id} className="px-4 md:px-5 py-4">
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                     <div>
                       <h3 className="font-medium">{item.title}</h3>
@@ -96,7 +96,7 @@ export default async function VaultPage() {
                 </div>
               ))
             ) : (
-              <p className="px-5 py-8 text-sm text-muted-foreground">
+              <p className="px-4 md:px-5 py-8 text-sm text-muted-foreground">
                 Vault records will appear as workflows create reports and
                 reviews.
               </p>
@@ -105,15 +105,15 @@ export default async function VaultPage() {
         </section>
 
         <section className="rounded-lg border border-border bg-surface">
-          <div className="border-b border-border px-5 py-4">
-            <h2 className="font-semibold">Audit logs</h2>
+          <div className="border-b border-border px-4 md:px-5 py-4">
+            <h2 className="text-sm md:text-base font-semibold">Audit logs</h2>
           </div>
           <div className="divide-y divide-border">
             {auditLogs.length > 0 ? (
               auditLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="grid gap-2 px-5 py-4 text-sm md:grid-cols-[1fr_180px]"
+                  className="grid gap-2 px-4 md:px-5 py-4 text-sm md:grid-cols-[1fr_180px]"
                 >
                   <div>
                     <p className="font-medium">{log.action}</p>
@@ -128,7 +128,7 @@ export default async function VaultPage() {
                 </div>
               ))
             ) : (
-              <p className="px-5 py-8 text-sm text-muted-foreground">
+              <p className="px-4 md:px-5 py-8 text-sm text-muted-foreground">
                 Audit logs will appear after user actions.
               </p>
             )}

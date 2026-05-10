@@ -15,14 +15,14 @@ export default async function SettingsPage() {
   return (
     <AppShell profile={context.profile} isPlatformAdmin={context.isPlatformAdmin} active="/settings">
       <div className="max-w-3xl">
-        <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+        <p className="text-xs md:text-sm font-semibold uppercase tracking-wide text-accent">
           Settings
         </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+        <h1 className="mt-2 text-2xl md:text-3xl font-semibold tracking-tight">
           Team and deployment configuration
         </h1>
 
-        <section className="mt-6 rounded-lg border border-border bg-surface p-6">
+        <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
           <h2 className="text-lg font-semibold">Profile</h2>
           <form action={updateProfile} className="mt-5 space-y-4">
             <label className="block">
@@ -47,7 +47,7 @@ export default async function SettingsPage() {
           </form>
         </section>
 
-        <section className="mt-6 rounded-lg border border-border bg-surface p-6">
+        <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
           <h2 className="text-lg font-semibold">Vercel environment variables</h2>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             Configure Production, Preview, and Development environments with

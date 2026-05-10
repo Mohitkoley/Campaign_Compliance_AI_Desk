@@ -164,13 +164,13 @@ export default async function CreativeReportPage({
           <PrintButton />
         </div>
 
-        <header className="rounded-lg border border-border bg-surface p-6">
+        <header className="rounded-lg border border-border bg-surface p-4 md:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+              <p className="text-xs md:text-sm font-semibold uppercase tracking-wide text-accent">
                 Printable compliance report
               </p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+              <h1 className="mt-2 text-2xl md:text-3xl font-semibold tracking-tight">
                 {creative.title ?? "Untitled creative"}
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
@@ -210,8 +210,8 @@ export default async function CreativeReportPage({
               />
             </section>
 
-            <section className="rounded-lg border border-border bg-surface p-6">
-              <h2 className="text-lg font-semibold">Risk categories</h2>
+            <section className="rounded-lg border border-border bg-surface p-4 md:p-6">
+              <h2 className="text-base md:text-lg font-semibold">Risk categories</h2>
               <div className="mt-4 flex flex-wrap gap-2">
                 {analysis.risk_categories.map((category) => (
                   <StatusBadge key={category} value={category} />
@@ -220,8 +220,8 @@ export default async function CreativeReportPage({
             </section>
 
             <section className="rounded-lg border border-border bg-surface">
-              <div className="border-b border-border px-6 py-4">
-                <h2 className="text-lg font-semibold">Issues and fixes</h2>
+              <div className="border-b border-border px-4 md:px-6 py-4">
+                <h2 className="text-base md:text-lg font-semibold">Issues and fixes</h2>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left text-sm">
@@ -270,8 +270,8 @@ export default async function CreativeReportPage({
             </section>
 
             <section className="grid gap-6 md:grid-cols-2">
-              <div className="rounded-lg border border-border bg-surface p-6">
-                <h2 className="text-lg font-semibold">Suggested rewrites</h2>
+              <div className="rounded-lg border border-border bg-surface p-4 md:p-6">
+                <h2 className="text-base md:text-lg font-semibold">Suggested rewrites</h2>
                 <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
                   {analysis.safe_rewrite_suggestions.map((suggestion) => (
                     <li key={suggestion} className="flex gap-2">
@@ -285,8 +285,8 @@ export default async function CreativeReportPage({
                 </ul>
               </div>
 
-              <div className="rounded-lg border border-border bg-surface p-6">
-                <h2 className="text-lg font-semibold">Final recommendation</h2>
+              <div className="rounded-lg border border-border bg-surface p-4 md:p-6">
+                <h2 className="text-base md:text-lg font-semibold">Final recommendation</h2>
                 <p className="mt-4 text-sm leading-6 text-muted-foreground">
                   {analysis.final_recommendation}
                 </p>
@@ -297,8 +297,8 @@ export default async function CreativeReportPage({
               </div>
             </section>
 
-            <section className="rounded-lg border border-border bg-surface p-6">
-              <h2 className="text-lg font-semibold">Retrieved source context</h2>
+            <section className="rounded-lg border border-border bg-surface p-4 md:p-6">
+              <h2 className="text-base md:text-lg font-semibold">Retrieved source context</h2>
               {contextLinks.length > 0 ? (
                 <div className="mt-4 grid gap-3">
                   {contextLinks.map((link) => {
@@ -341,15 +341,15 @@ export default async function CreativeReportPage({
             </section>
           </div>
         ) : (
-          <section className="mt-6 rounded-lg border border-border bg-surface p-6">
+          <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
             No analysis report exists for this creative.
           </section>
         )}
 
-        <section className="no-print mt-6 rounded-lg border border-border bg-surface p-6">
+        <section className="no-print mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
           <div className="flex items-center gap-2">
             <Scale className="h-5 w-5 text-accent" aria-hidden="true" />
-            <h2 className="text-lg font-semibold">Human review</h2>
+            <h2 className="text-base md:text-lg font-semibold">Human review</h2>
           </div>
           <form action={saveHumanReview} className="mt-5 grid gap-4 md:grid-cols-2">
             <input type="hidden" name="creative_id" value={creative.id} />
@@ -399,8 +399,8 @@ export default async function CreativeReportPage({
           </form>
         </section>
 
-        <section className="mt-6 rounded-lg border border-border bg-surface p-6">
-          <h2 className="text-lg font-semibold">Review history</h2>
+        <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
+          <h2 className="text-base md:text-lg font-semibold">Review history</h2>
           <div className="mt-4 divide-y divide-border">
             {reviews.length > 0 ? (
               reviews.map((review) => (
@@ -428,8 +428,8 @@ export default async function CreativeReportPage({
           </div>
         </section>
 
-        <section className="mt-6 rounded-lg border border-border bg-surface p-6">
-          <h2 className="text-lg font-semibold">Original content</h2>
+        <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
+          <h2 className="text-base md:text-lg font-semibold">Original content</h2>
           {creative.raw_text ? (
             <pre className="mt-4 whitespace-pre-wrap rounded-md bg-surface-strong p-4 text-sm leading-6">
               {creative.raw_text}
@@ -455,7 +455,7 @@ export default async function CreativeReportPage({
 
 function Flag({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border bg-surface p-5">
+    <div className="rounded-lg border border-border bg-surface p-4 md:p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-2 text-lg font-semibold">{titleCase(value)}</p>
     </div>

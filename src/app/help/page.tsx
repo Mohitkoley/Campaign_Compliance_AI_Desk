@@ -80,13 +80,13 @@ export default async function HelpPage() {
       isPlatformAdmin={context.isPlatformAdmin}
       active="/help"
     >
-      <div className="mx-auto max-w-3xl space-y-10">
+      <div className="mx-auto max-w-3xl space-y-8 md:space-y-10">
         <section>
-          <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+          <p className="text-xs md:text-sm font-semibold uppercase tracking-wide text-accent">
             Campaign Compliance AI Desk
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Help &amp; Guide</h1>
-          <p className="mt-3 text-muted-foreground leading-relaxed">
+          <h1 className="mt-2 text-2xl md:text-3xl font-semibold tracking-tight">Help &amp; Guide</h1>
+          <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
             AI-assisted compliance risk detection for campaign creatives.
             Upload posters, scripts, videos, audio clips, and social media creatives,
             then receive an AI-assisted compliance risk report before publishing. 
@@ -96,15 +96,15 @@ export default async function HelpPage() {
         </section>
 
         <section>
-          <h2 className="text-xl font-semibold tracking-tight">What This Product Does</h2>
-          <div className="mt-4 space-y-4">
+          <h2 className="text-lg md:text-xl font-semibold tracking-tight">What This Product Does</h2>
+          <div className="mt-4 space-y-3 md:space-y-4">
             {modules.map((mod) => (
               <div
                 key={mod.title}
-                className="rounded-lg border border-border bg-surface p-5"
+                className="rounded-lg border border-border bg-surface p-4 md:p-5"
               >
-                <h3 className="font-semibold">{mod.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
+                <h3 className="font-semibold text-sm md:text-base">{mod.title}</h3>
+                <p className="mt-1 text-xs md:text-sm text-muted-foreground leading-relaxed">
                   {mod.description}
                 </p>
               </div>
@@ -112,9 +112,9 @@ export default async function HelpPage() {
           </div>
         </section>
 
-        <section className="rounded-lg border border-amber-200 bg-amber-50 p-5">
-          <h2 className="font-semibold text-amber-900">Important Disclaimer</h2>
-          <ul className="mt-3 space-y-2 text-sm text-amber-800">
+        <section className="rounded-lg border border-amber-200 bg-amber-50 p-4 md:p-5">
+          <h2 className="text-sm md:text-base font-semibold text-amber-900">Important Disclaimer</h2>
+          <ul className="mt-3 space-y-2 text-xs md:text-sm text-amber-800">
             <li>
               This is an <strong>AI-assisted compliance risk review</strong>, not legal advice or
               final approval.
@@ -136,10 +136,10 @@ export default async function HelpPage() {
         </section>
 
         <section>
-          <h2 className="text-xl font-semibold tracking-tight">
+          <h2 className="text-lg md:text-xl font-semibold tracking-tight">
             Useful Government Resources
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-xs md:text-sm text-muted-foreground">
             Official Election Commission of India links for compliance reference.
           </p>
           <div className="mt-4 space-y-3">
@@ -149,12 +149,12 @@ export default async function HelpPage() {
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-start gap-3 rounded-lg border border-border bg-surface p-4 transition-colors hover:bg-surface-strong"
+                className="flex items-start gap-2 md:gap-3 rounded-lg border border-border bg-surface p-3 md:p-4 transition-colors hover:bg-surface-strong"
               >
-                <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                <div>
-                  <h3 className="text-sm font-medium">{link.title}</h3>
-                  <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
+                <ExternalLink className="mt-0.5 h-3.5 w-3.5 md:h-4 md:w-4 shrink-0 text-accent" />
+                <div className="min-w-0">
+                  <h3 className="text-xs md:text-sm font-medium break-words">{link.title}</h3>
+                  <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed break-words">
                     {link.description}
                   </p>
                 </div>

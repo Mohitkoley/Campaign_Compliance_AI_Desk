@@ -49,15 +49,15 @@ export default async function McmcPage() {
     <AppShell profile={context.profile} isPlatformAdmin={context.isPlatformAdmin} active="/mcmc">
       <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
         <section>
-          <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+          <p className="text-xs md:text-sm font-semibold uppercase tracking-wide text-accent">
             MCMC Checklist Helper
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+          <h1 className="mt-2 text-2xl md:text-3xl font-semibold tracking-tight">
             Track pre-certification
           </h1>
           <form
             action={createMcmcItem}
-            className="mt-6 rounded-lg border border-border bg-surface p-5"
+            className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-5"
           >
             <div className="space-y-4">
               <Input name="title" label="Creative title" required />
@@ -82,13 +82,13 @@ export default async function McmcPage() {
         </section>
 
         <section className="rounded-lg border border-border bg-surface">
-          <div className="border-b border-border px-5 py-4">
-            <h2 className="font-semibold">MCMC workflow</h2>
+          <div className="border-b border-border px-4 md:px-5 py-4">
+            <h2 className="text-sm md:text-base font-semibold">MCMC workflow</h2>
           </div>
           <div className="divide-y divide-border">
             {items.length > 0 ? (
               items.map((item) => (
-                <div key={item.id} className="px-5 py-4">
+                <div key={item.id} className="px-4 md:px-5 py-4">
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                     <div>
                       <h3 className="font-medium">{item.title}</h3>
@@ -126,7 +126,7 @@ export default async function McmcPage() {
                 </div>
               ))
             ) : (
-              <p className="px-5 py-8 text-sm text-muted-foreground">
+              <p className="px-4 md:px-5 py-8 text-sm text-muted-foreground">
                 MCMC checklist items will appear here.
               </p>
             )}

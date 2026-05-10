@@ -35,13 +35,13 @@ export default async function EvidencePage() {
     <AppShell profile={context.profile} isPlatformAdmin={context.isPlatformAdmin} active="/evidence">
       <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
         <section>
-          <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+          <p className="text-xs md:text-sm font-semibold uppercase tracking-wide text-accent">
             Fake Content Evidence Desk
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+          <h1 className="mt-2 text-2xl md:text-3xl font-semibold tracking-tight">
             Report suspicious content
           </h1>
-          <p className="mt-3 text-muted-foreground">
+          <p className="mt-3 text-sm md:text-base text-muted-foreground">
             Store URLs, screenshots, files, and notes using cautious language.
             The desk records potential manipulation and routes it for
             verification.
@@ -49,7 +49,7 @@ export default async function EvidencePage() {
 
           <form
             action={createEvidenceItem}
-            className="mt-6 rounded-lg border border-border bg-surface p-5"
+            className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-5"
           >
             <div className="space-y-4">
               <Input name="title" label="Evidence title" required />
@@ -102,13 +102,13 @@ export default async function EvidencePage() {
         </section>
 
         <section className="rounded-lg border border-border bg-surface">
-          <div className="border-b border-border px-5 py-4">
-            <h2 className="font-semibold">Evidence packets</h2>
+          <div className="border-b border-border px-4 md:px-5 py-4">
+            <h2 className="text-sm md:text-base font-semibold">Evidence packets</h2>
           </div>
           <div className="divide-y divide-border">
             {evidenceItems.length > 0 ? (
               evidenceItems.map((item) => (
-                <div key={item.id} className="px-5 py-4">
+                <div key={item.id} className="px-4 md:px-5 py-4">
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                     <div>
                       <h3 className="font-medium">{item.title}</h3>
@@ -118,7 +118,7 @@ export default async function EvidencePage() {
                     </div>
                     <StatusBadge value={item.evidence_type} />
                   </div>
-                  <p className="mt-3 text-sm font-medium">
+                  <p className="mt-3 text-xs md:text-sm font-medium">
                     {item.risk_classification}
                   </p>
                   {item.notes ? (
@@ -127,7 +127,7 @@ export default async function EvidencePage() {
                 </div>
               ))
             ) : (
-              <p className="px-5 py-8 text-sm text-muted-foreground">
+              <p className="px-4 md:px-5 py-8 text-sm text-muted-foreground">
                 Suspicious-content evidence packets will appear here.
               </p>
             )}

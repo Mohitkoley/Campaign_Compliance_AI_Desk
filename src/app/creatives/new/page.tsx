@@ -17,20 +17,20 @@ export default async function NewCreativePage() {
   return (
     <AppShell profile={context.profile} isPlatformAdmin={context.isPlatformAdmin} active="/creatives/new">
       <div className="max-w-4xl">
-        <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+        <p className="text-xs md:text-sm font-semibold uppercase tracking-wide text-accent">
           Creative Compliance Checker
         </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+        <h1 className="mt-2 text-2xl md:text-3xl font-semibold tracking-tight">
           Submit a campaign creative
         </h1>
-        <p className="mt-3 max-w-2xl text-muted-foreground">
+        <p className="mt-3 max-w-2xl text-sm md:text-base text-muted-foreground">
           Upload or paste content for AI-assisted compliance risk detection.
           The mock analyzer stores a structured report for human review.
         </p>
 
         <form
           action={createCreative}
-          className="mt-8 rounded-lg border border-border bg-surface p-6"
+          className="mt-8 rounded-lg border border-border bg-surface p-4 md:p-6"
         >
           <div className="grid gap-5 md:grid-cols-2">
             <Field label="Title">

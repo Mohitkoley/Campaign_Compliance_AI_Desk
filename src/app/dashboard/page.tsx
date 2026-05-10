@@ -59,10 +59,10 @@ export default async function DashboardPage() {
       <div className="flex flex-col gap-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+            <p className="text-xs md:text-sm font-semibold uppercase tracking-wide text-accent">
               Compliance operations
             </p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+            <h1 className="mt-2 text-2xl md:text-3xl font-semibold tracking-tight">
               Dashboard
             </h1>
           </div>
@@ -100,8 +100,8 @@ export default async function DashboardPage() {
 
         <section className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
           <div className="rounded-lg border border-border bg-surface">
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <h2 className="font-semibold">Recent creatives</h2>
+            <div className="flex items-center justify-between border-b border-border px-4 md:px-5 py-4">
+              <h2 className="text-sm md:text-base font-semibold">Recent creatives</h2>
               <Link href="/creatives/new" className="text-sm font-medium text-accent">
                 Add
               </Link>
@@ -112,7 +112,7 @@ export default async function DashboardPage() {
                   <Link
                     key={creative.id}
                     href={`/creatives/${creative.id}/report`}
-                    className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-surface-strong"
+                    className="flex items-center justify-between gap-4 px-4 md:px-5 py-4 hover:bg-surface-strong"
                   >
                     <div>
                       <p className="font-medium">
@@ -132,8 +132,8 @@ export default async function DashboardPage() {
           </div>
 
           <div className="rounded-lg border border-border bg-surface">
-            <div className="border-b border-border px-5 py-4">
-              <h2 className="font-semibold">Latest AI-assisted reports</h2>
+            <div className="border-b border-border px-4 md:px-5 py-4">
+              <h2 className="text-sm md:text-base font-semibold">Latest AI-assisted reports</h2>
             </div>
             <div className="divide-y divide-border">
               {analyses.length > 0 ? (
@@ -141,7 +141,7 @@ export default async function DashboardPage() {
                   <Link
                     key={analysis.id}
                     href={`/creatives/${analysis.creative_id}/report`}
-                    className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-surface-strong"
+                    className="flex items-center justify-between gap-4 px-4 md:px-5 py-4 hover:bg-surface-strong"
                   >
                     <div>
                       <p className="font-medium">
@@ -161,7 +161,7 @@ export default async function DashboardPage() {
           </div>
         </section>
 
-        <section className="rounded-lg border border-border bg-surface p-5">
+        <section className="rounded-lg border border-border bg-surface p-4 md:p-5">
           <div className="flex items-start gap-3">
             <Archive className="mt-0.5 h-5 w-5 text-accent" aria-hidden="true" />
             <div>
@@ -190,16 +190,16 @@ function Metric({
   value: number;
 }) {
   return (
-    <div className="rounded-lg border border-border bg-surface p-5">
+    <div className="rounded-lg border border-border bg-surface p-4 md:p-5">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">{label}</p>
+        <p className="text-xs md:text-sm text-muted-foreground">{label}</p>
         <Icon className="h-4 w-4 text-accent" aria-hidden={true} />
       </div>
-      <p className="mt-3 text-3xl font-semibold">{value}</p>
+      <p className="mt-3 text-2xl md:text-3xl font-semibold">{value}</p>
     </div>
   );
 }
 
 function EmptyState({ text }: { text: string }) {
-  return <p className="px-5 py-8 text-sm text-muted-foreground">{text}</p>;
+  return <p className="px-4 md:px-5 py-8 text-sm text-muted-foreground">{text}</p>;
 }
