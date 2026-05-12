@@ -7,7 +7,6 @@ import { analyzeCreativeMock } from "@/lib/ai/mock";
 import { createComplianceReviewPrompt, complianceSystemPrompt } from "@/lib/ai/prompts";
 import { retrieveComplianceContext, splitRetrievedContext } from "@/lib/ai/retrieval";
 import { analysisJsonSchema, validateComplianceAnalysis } from "@/lib/ai/schemas";
-import { storageBucket } from "@/lib/env";
 import type { AnalysisReport, SourceType } from "@/lib/types";
 
 type AnalyzeInput = {
@@ -141,7 +140,7 @@ async function analyzeGeminiVideo(videoUrl: string): Promise<Record<string, unkn
 
     const { GoogleGenerativeAI } = await import("@google/generative-ai");
     const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
     const videoAnalysisPrompt = `You are a video analysis assistant for Indian election campaign compliance. Your task is to watch this video and extract structured information for a compliance review.
 
@@ -191,6 +190,58 @@ export async function analyzeCreative({
   input: AnalyzeInput;
   supabase: SupabaseClient;
 }) {
+  // Gemini video path — analyze video with Gemini multimodal first,
+  // then feed the visual analysis into the OpenAI compliance prompt.
+  if (input.sourceType === "video" && input.hasFile && input.filePath && process.env.GEMINI_API_KEY) {
+    const geminiResult = await analyzeGeminiVideo(input.filePath);
+    if (geminiResult) {
+      const ragChunks = await retrieveComplianceContext({
+        supabase,
+        query: input.rawText || "video advertisement compliance review",
+        organizationId: input.organizationId,
+      });
+
+      const { eciResources, partyResources } = splitRetrievedContext(ragChunks);
+      const analysisText = JSON.stringify(geminiResult, null, 2);
+      const enrichedInput: AnalyzeInput = {
+        ...input,
+        rawText: `Video Analysis:\n${analysisText}\n\nTranscript and user notes:\n${input.rawText || "Not provided"}`,
+      };
+
+      const coreReport = await analyzeWithOpenAI({
+        input: enrichedInput,
+        eciResources,
+        partyResources,
+      });
+
+      if (coreReport) {
+        const report: AnalysisReport = {
+          ...coreReport,
+          retrieved_context: ragChunks.map((chunk) => ({
+            chunk_id: chunk.chunk_id,
+            source_title: chunk.source_title,
+            source_path: chunk.source_path,
+            source_type: chunk.source_type,
+            section_heading: chunk.section_heading,
+            subsection_heading: chunk.subsection_heading,
+            similarity: chunk.similarity,
+            rank: chunk.rank,
+            quoted_context: chunk.quoted_context,
+          })),
+          analyzer_mode: "gemini-video",
+        };
+
+        return {
+          report,
+          modelName: process.env.OPENAI_ANALYSIS_MODEL || "gpt-4o-mini",
+          promptVersion: "compliance-rag-v1-gemini-video",
+          retrievedContext: ragChunks,
+        };
+      }
+    }
+    // Fall through to standard flow if Gemini analysis fails
+  }
+
   const retrievedContext = await retrieveComplianceContext({
     supabase,
     query: creativeText(input),

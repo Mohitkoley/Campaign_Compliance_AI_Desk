@@ -91,6 +91,8 @@ export type ComplianceAnalysis = z.infer<typeof analysisReportSchema>;
 export type ComplianceIssue = z.infer<typeof analysisIssueSchema>;
 export type RiskCategory = (typeof approvedRiskCategories)[number];
 
+const approvedRiskCategorySet: ReadonlySet<string> = new Set(approvedRiskCategories);
+
 export const defaultComplianceAnalysis: ComplianceAnalysis = {
   risk_level: "low",
   risk_categories: ["safe"],
@@ -131,7 +133,7 @@ export function normalizeRiskCategories(categories: string[]): string[] {
       for (const mappedCategory of categoryNormalizationMap[lowerCategory]) {
         normalized.add(mappedCategory);
       }
-    } else if (approvedRiskCategories.includes(lowerCategory as any)) {
+    } else if (approvedRiskCategorySet.has(lowerCategory)) {
       // Category is already valid
       normalized.add(lowerCategory);
     }

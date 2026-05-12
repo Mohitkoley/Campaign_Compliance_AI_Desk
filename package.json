@@ -22,6 +22,7 @@
     "env:check": "node scripts/check-env.mjs",
     "env:check:development": "APP_ENV=development node scripts/check-env.mjs",
     "env:check:production": "APP_ENV=production node scripts/check-env.mjs --strict-server",
+    "test:gemini:video-high-risk": "tsx scripts/test-gemini-high-risk-video-pipeline.ts",
     "vercel:env:pull:development": "vercel env pull .env.development.local --environment=development --yes",
     "vercel:env:ls": "vercel env ls",
     "rag:ingest": "node scripts/rag-ingest.mjs",
