@@ -7,7 +7,7 @@ const { loadedFiles } = loadProjectEnv({ appEnv });
 
 const requiredPublic = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"];
 const requiredServer = ["SUPABASE_SERVICE_ROLE_KEY", "SUPER_ADMIN_EMAILS"];
-const optionalAi = ["OPENAI_API_KEY", "OPENAI_EMBEDDING_MODEL", "OPENAI_ANALYSIS_MODEL"];
+const optionalAi = ["OPENAI_API_KEY", "OPENAI_EMBEDDING_MODEL", "OPENAI_ANALYSIS_MODEL", "GEMINI_API_KEY"];
 const productionSupabaseRef = "qyrhwrvllknglrxabcbk";
 const developmentSupabaseRef = "lijlorazufnrezzgkrig";
 

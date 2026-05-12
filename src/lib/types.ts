@@ -70,7 +70,7 @@ export type AnalysisReport = {
   human_review_required: boolean;
   final_recommendation: string;
   retrieved_context?: RetrievedContextSummary[];
-  analyzer_mode?: "mock" | "openai";
+  analyzer_mode?: "mock" | "openai" | "gemini-video";
 };
 
 export type Profile = {

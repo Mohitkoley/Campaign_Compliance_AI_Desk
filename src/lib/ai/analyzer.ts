@@ -1,9 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { writeFile, unlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { analyzeCreativeMock } from "@/lib/ai/mock";
 import { createComplianceReviewPrompt, complianceSystemPrompt } from "@/lib/ai/prompts";
 import { retrieveComplianceContext, splitRetrievedContext } from "@/lib/ai/retrieval";
 import { analysisJsonSchema, validateComplianceAnalysis } from "@/lib/ai/schemas";
+import { storageBucket } from "@/lib/env";
 import type { AnalysisReport, SourceType } from "@/lib/types";
 
 type AnalyzeInput = {
@@ -11,6 +15,7 @@ type AnalyzeInput = {
   rawText?: string | null;
   sourceType: SourceType;
   hasFile: boolean;
+  filePath?: string | null;
   organizationId: string;
 };
 
@@ -98,6 +103,85 @@ async function analyzeWithOpenAI({
   }
 
   return parsed.data;
+}
+
+/**
+ * Gemini Option C (Hybrid): Analyze video with Gemini multimodal,
+ * then feed visual analysis + existing RAG context into compliance prompt.
+ */
+async function analyzeGeminiVideo(videoUrl: string): Promise<Record<string, unknown> | null> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+
+  const response = await fetch(videoUrl);
+  if (!response.ok) return null;
+
+  const buffer = Buffer.from(await response.arrayBuffer());
+  const ext = videoUrl.split(".").pop()?.split("?")[0] || "mp4";
+  const mimeType = response.headers.get("content-type") || `video/${ext}`;
+  const tempPath = join(tmpdir(), `gemini-video-${crypto.randomUUID()}.${ext}`);
+
+  try {
+    await writeFile(tempPath, buffer);
+
+    const { GoogleAIFileManager } = await import("@google/generative-ai/server");
+    const fileManager = new GoogleAIFileManager(apiKey);
+
+    const uploadResult = await fileManager.uploadFile(tempPath, {
+      mimeType,
+      displayName: "Compliance video",
+    });
+
+    let file = await fileManager.getFile(uploadResult.file.name);
+    while (file.state === "PROCESSING") {
+      await new Promise((r) => setTimeout(r, 1_000));
+      file = await fileManager.getFile(uploadResult.file.name);
+    }
+    if (file.state === "FAILED") return null;
+
+    const { GoogleGenerativeAI } = await import("@google/generative-ai");
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+
+    const videoAnalysisPrompt = `You are a video analysis assistant for Indian election campaign compliance. Your task is to watch this video and extract structured information for a compliance review.
+
+Extract the following in JSON format:
+{
+  "scenes": [
+    {
+      "description": "brief visual scene description",
+      "timing": "approximate time segment",
+      "spoken_content": "transcribed speech in this segment",
+      "visual_text": "any text appearing on screen (posters, banners, chyrons)"
+    }
+  ],
+  "key_persons_or_symbols": ["list recognizable public figures, party symbols, or candidates"],
+  "potential_issues": [
+    {
+      "type": "ai_generated|manipulated|religion_caste_reference|vote_appeal|uncited_claim|hate_speech|misinformation",
+      "evidence": "what was seen or heard",
+      "severity": "low|medium|high"
+    }
+  ],
+  "audio_transcript_summary": "summary of the main spoken message",
+  "overall_context": "what is this video about in 1-2 sentences"
+}
+
+Be thorough. Note any compliance-relevant content like appeals for votes, candidate mentions, party symbols, religion/caste references, AI generation artifacts, or manipulated media signs.`;
+
+    const result = await model.generateContent([
+      { fileData: { mimeType: uploadResult.file.mimeType, fileUri: uploadResult.file.uri } },
+      { text: videoAnalysisPrompt },
+    ]);
+
+    const text = result.response.text();
+    const cleaned = text.replace(/```(?:json)?\s*/g, "").trim();
+    return JSON.parse(cleaned) as Record<string, unknown>;
+  } catch {
+    return null;
+  } finally {
+    await unlink(tempPath).catch(() => {});
+  }
 }
 
 export async function analyzeCreative({
