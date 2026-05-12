@@ -4,6 +4,7 @@ import { ShieldCheck } from "lucide-react";
 import { SetupNotice } from "@/components/setup-notice";
 import { getCurrentUserContext } from "@/lib/auth";
 import { signIn, signUp } from "./actions";
+import { PasswordField } from "./password-field";
 
 export default async function LoginPage({
   searchParams,
@@ -75,13 +76,7 @@ export default async function LoginPage({
                 placeholder="Email"
                 className="w-full rounded-md border border-border bg-background px-3 py-2"
               />
-              <input
-                required
-                type="password"
-                name="password"
-                placeholder="Password"
-                className="w-full rounded-md border border-border bg-background px-3 py-2"
-              />
+              <PasswordField name="password" placeholder="Password" />
               <button className="w-full rounded-md bg-accent px-4 py-2 font-semibold text-accent-foreground">
                 Sign in
               </button>
@@ -104,13 +99,10 @@ export default async function LoginPage({
                 placeholder="Email"
                 className="w-full rounded-md border border-border bg-background px-3 py-2"
               />
-              <input
-                required
-                type="password"
+              <PasswordField
                 name="password"
                 minLength={8}
                 placeholder="Password"
-                className="w-full rounded-md border border-border bg-background px-3 py-2"
               />
               <button className="w-full rounded-md border border-border px-4 py-2 font-semibold">
                 Create account
