@@ -10,14 +10,33 @@ GRAPHIFY_CODE_ONLY=1 python3 scripts/graphify_workflow.py run >/dev/null
 
 git add graphify-out/graph.json graphify-out/graph.html graphify-out/GRAPH_REPORT.md graphify-out/manifest.json
 
-# Check if the only change is the built_at_commit field (which always changes).
-# If so, skip the commit to avoid an infinite loop.
-if ! git diff --cached --quiet -- graphify-out/graph.json graphify-out/graph.html graphify-out/GRAPH_REPORT.md graphify-out/manifest.json; then
-  # Count non-built_at_commit diff lines on staged graph.json
-  non_meta_lines=$(git diff --cached -- graphify-out/graph.json | grep -E '^[+-]' | grep -v '^[+-]{3}' | grep -c -v 'built_at_commit' 2>/dev/null || true)
-  other_changed=$(git diff --cached --name-only -- graphify-out/graph.html graphify-out/GRAPH_REPORT.md graphify-out/manifest.json 2>/dev/null | grep -c . || true)
+# Skip commit if only built_at_commit changed (which always changes on each run).
+# Compare graph content as parsed JSON, ignoring the built_at_commit field.
+only_meta_changed() {
+  python3 -c "
+import json, sys
+try:
+    staged = json.load(open('graphify-out/graph.json'))
+    committed = json.loads(__import__('subprocess').check_output(['git','show','HEAD:graphify-out/graph.json']).decode())
+    for k in staged:
+        if k == 'built_at_commit':
+            continue
+        if staged[k] != committed.get(k):
+            sys.exit(1)
+    sys.exit(0)
+except Exception:
+    sys.exit(1)
+" 2>/dev/null || return 1
+  return 0
+}
 
-  if [ "$non_meta_lines" -eq 0 ] && [ "$other_changed" -eq 0 ]; then
+if ! git diff --cached --quiet -- graphify-out/graph.json graphify-out/graph.html graphify-out/GRAPH_REPORT.md graphify-out/manifest.json; then
+  # Check if only graph.json changed with just built_at_commit, and other files unchanged
+  json_only_meta=true
+  if git diff --cached --name-only -- graphify-out/graph.html graphify-out/GRAPH_REPORT.md graphify-out/manifest.json 2>/dev/null | grep -q .; then
+    json_only_meta=false
+  fi
+  if $json_only_meta && only_meta_changed; then
     echo "[graphify pre-push] only built_at_commit changed (no-op). Unstaging."
     git reset -- graphify-out/graph.json graphify-out/graph.html graphify-out/GRAPH_REPORT.md graphify-out/manifest.json 2>/dev/null || true
     exit 0
