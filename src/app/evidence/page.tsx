@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/app-shell";
 import { StatusBadge } from "@/components/badge";
+import { FileUploadField, SubmitButton } from "@/components/form-controls";
 import { SetupNotice } from "@/components/setup-notice";
 import { requireUser } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
@@ -77,14 +78,11 @@ export default async function EvidencePage() {
                   className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2"
                 />
               </label>
-              <label className="block">
-                <span className="text-sm font-medium">Upload evidence file</span>
-                <input
-                  name="file"
-                  type="file"
-                  className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2"
-                />
-              </label>
+              <FileUploadField
+                name="file"
+                label="Upload evidence file"
+                helpText="Attach a screenshot, video, audio clip, PDF, or source file."
+              />
               <label className="block">
                 <span className="text-sm font-medium">Notes</span>
                 <textarea
@@ -95,9 +93,12 @@ export default async function EvidencePage() {
                 />
               </label>
             </div>
-            <button className="mt-5 rounded-md bg-accent px-4 py-2 font-semibold text-accent-foreground">
+            <SubmitButton
+              pendingLabel="Saving..."
+              className="mt-5 rounded-md bg-accent px-4 py-2 font-semibold text-accent-foreground"
+            >
               Save evidence packet
-            </button>
+            </SubmitButton>
           </form>
         </section>
 

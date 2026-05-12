@@ -1,6 +1,7 @@
-import { FileText, UploadCloud } from "lucide-react";
+import { FileText } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
+import { FileUploadField, SubmitButton } from "@/components/form-controls";
 import { SetupNotice } from "@/components/setup-notice";
 import { requireUser } from "@/lib/auth";
 import { createCreative } from "./actions";
@@ -84,18 +85,13 @@ export default async function NewCreativePage() {
             </div>
           </div>
 
-          <div className="mt-5">
-            <label className="text-sm font-medium">Upload file</label>
-            <div className="mt-2 flex items-center gap-3 rounded-md border border-dashed border-border bg-background p-4">
-              <UploadCloud className="h-5 w-5 text-accent" aria-hidden="true" />
-              <input
-                name="file"
-                type="file"
-                accept="image/*,.pdf"
-                className="w-full text-sm"
-              />
-            </div>
-          </div>
+          <FileUploadField
+            name="file"
+            label="Upload file"
+            accept="image/*,.pdf,video/*,audio/*"
+            helpText="Images, PDFs, video, and audio can be attached for review."
+            className="mt-5"
+          />
 
           <div className="mt-6 rounded-md border border-border bg-surface-strong p-4 text-sm text-muted-foreground">
             This workflow does not produce legal approval. It flags possible
@@ -103,9 +99,12 @@ export default async function NewCreativePage() {
           </div>
 
           <div className="mt-6 flex justify-end">
-            <button className="rounded-md bg-accent px-5 py-2 font-semibold text-accent-foreground">
+            <SubmitButton
+              pendingLabel="Analyzing..."
+              className="rounded-md bg-accent px-5 py-2 font-semibold text-accent-foreground"
+            >
               Analyze and save report
-            </button>
+            </SubmitButton>
           </div>
         </form>
       </div>

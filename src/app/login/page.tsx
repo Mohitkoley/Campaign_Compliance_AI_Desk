@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 
+import { SubmitButton } from "@/components/form-controls";
 import { SetupNotice } from "@/components/setup-notice";
 import { getCurrentUserContext } from "@/lib/auth";
 import { signIn, signUp } from "./actions";
@@ -77,9 +78,12 @@ export default async function LoginPage({
                 className="w-full rounded-md border border-border bg-background px-3 py-2"
               />
               <PasswordField name="password" placeholder="Password" />
-              <button className="w-full rounded-md bg-accent px-4 py-2 font-semibold text-accent-foreground">
+              <SubmitButton
+                pendingLabel="Signing in..."
+                className="w-full rounded-md bg-accent px-4 py-2 font-semibold text-accent-foreground"
+              >
                 Sign in
-              </button>
+              </SubmitButton>
             </form>
           </div>
 
@@ -104,9 +108,12 @@ export default async function LoginPage({
                 minLength={8}
                 placeholder="Password"
               />
-              <button className="w-full rounded-md border border-border px-4 py-2 font-semibold">
+              <SubmitButton
+                pendingLabel="Creating account..."
+                className="w-full rounded-md border border-border px-4 py-2 font-semibold"
+              >
                 Create account
-              </button>
+              </SubmitButton>
             </form>
           </div>
         </div>

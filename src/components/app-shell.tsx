@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { signOut } from "@/actions/auth";
+import { SubmitButton } from "@/components/form-controls";
 import type { Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -162,7 +163,8 @@ export function AppShell({
               sidebarCollapsed ? "lg:mt-1 lg:flex lg:justify-center" : "mt-3",
             )}
           >
-            <button
+            <SubmitButton
+              pendingLabel={sidebarCollapsed ? "" : "Signing out..."}
               className={cn(
                 "inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground",
                 sidebarCollapsed && "lg:justify-center",
@@ -173,7 +175,7 @@ export function AppShell({
               <span className={cn(sidebarCollapsed && "lg:hidden")}>
                 Sign out
               </span>
-            </button>
+            </SubmitButton>
           </form>
         </div>
       </aside>
@@ -211,9 +213,13 @@ export function AppShell({
               </Link>
             </div>
             <form action={signOut}>
-              <button aria-label="Sign out">
+              <SubmitButton
+                pendingLabel=""
+                aria-label="Sign out"
+                className="h-9 w-9 rounded-md text-muted-foreground hover:text-foreground"
+              >
                 <LogOut className="h-5 w-5" />
-              </button>
+              </SubmitButton>
             </form>
           </div>
 

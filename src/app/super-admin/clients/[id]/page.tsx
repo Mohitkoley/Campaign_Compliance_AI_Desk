@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
 import { StatusBadge } from "@/components/badge";
+import { SubmitButton } from "@/components/form-controls";
 import { getPlatformAdminState } from "@/lib/platform-admin";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { PlatformAdminSetupNotice } from "../../setup-notice";
@@ -260,9 +261,12 @@ export default async function ClientDetailPage({
                   className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2"
                 />
               </label>
-              <button className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
+              <SubmitButton
+                pendingLabel="Saving..."
+                className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground"
+              >
                 Save client
-              </button>
+              </SubmitButton>
             </form>
           </div>
 
@@ -347,9 +351,12 @@ export default async function ClientDetailPage({
                   className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2"
                 />
               </label>
-              <button className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
+              <SubmitButton
+                pendingLabel="Saving..."
+                className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground"
+              >
                 Save subscription
-              </button>
+              </SubmitButton>
             </form>
           </div>
         </section>
@@ -384,9 +391,12 @@ export default async function ClientDetailPage({
                   className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2"
                 />
               </label>
-              <button className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
+              <SubmitButton
+                pendingLabel="Saving..."
+                className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground"
+              >
                 Save payment
-              </button>
+              </SubmitButton>
             </form>
           </div>
 
@@ -418,9 +428,12 @@ export default async function ClientDetailPage({
                   className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2"
                 />
               </label>
-              <button className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
+              <SubmitButton
+                pendingLabel="Saving..."
+                className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground"
+              >
                 Save note
-              </button>
+              </SubmitButton>
             </form>
           </div>
         </section>

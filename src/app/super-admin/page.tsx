@@ -9,6 +9,7 @@ import {
 
 import { RiskBadge, StatusBadge } from "@/components/badge";
 import { AppShell } from "@/components/app-shell";
+import { SubmitButton } from "@/components/form-controls";
 import { getPlatformAdminState } from "@/lib/platform-admin";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { PlatformAdminSetupNotice } from "./setup-notice";
@@ -244,9 +245,12 @@ export default async function SuperAdminPage() {
                     className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-sm"
                   />
                 </label>
-                <button className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
+                <SubmitButton
+                  pendingLabel="Saving..."
+                  className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground"
+                >
                   Save package
-                </button>
+                </SubmitButton>
               </form>
             </div>
 
@@ -273,9 +277,12 @@ export default async function SuperAdminPage() {
                         name="active"
                         value={pkg.active ? "false" : "true"}
                       />
-                      <button className="text-sm font-medium text-accent">
+                      <SubmitButton
+                        pendingLabel={pkg.active ? "Archiving..." : "Activating..."}
+                        className="text-sm font-medium text-accent"
+                      >
                         {pkg.active ? "Archive" : "Activate"}
-                      </button>
+                      </SubmitButton>
                     </form>
                   </div>
                 ))}
@@ -320,9 +327,12 @@ export default async function SuperAdminPage() {
                 <option value="cancelled">Cancelled</option>
               </select>
             </label>
-            <button className="self-end rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
+            <SubmitButton
+              pendingLabel="Saving..."
+              className="self-end rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground"
+            >
               Save client
-            </button>
+            </SubmitButton>
           </form>
         </section>
       </div>

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { PrintButton } from "@/components/print-button";
 import { RiskBadge, StatusBadge } from "@/components/badge";
+import { SubmitButton } from "@/components/form-controls";
 import { SetupNotice } from "@/components/setup-notice";
 import { storageBucket } from "@/lib/env";
 import { requireUser } from "@/lib/auth";
@@ -392,9 +393,12 @@ export default async function CreativeReportPage({
               />
             </label>
             <div className="md:col-span-2">
-              <button className="rounded-md bg-accent px-5 py-2 font-semibold text-accent-foreground">
+              <SubmitButton
+                pendingLabel="Saving..."
+                className="rounded-md bg-accent px-5 py-2 font-semibold text-accent-foreground"
+              >
                 Save human review
-              </button>
+              </SubmitButton>
             </div>
           </form>
         </section>

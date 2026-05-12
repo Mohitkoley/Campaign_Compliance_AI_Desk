@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell";
+import { SubmitButton } from "@/components/form-controls";
 import { SetupNotice } from "@/components/setup-notice";
 import { requireUser } from "@/lib/auth";
 import { updateProfile } from "./actions";
@@ -41,9 +42,12 @@ export default async function SettingsPage() {
                 className="mt-2 w-full rounded-md border border-border bg-surface-strong px-3 py-2 capitalize text-muted-foreground"
               />
             </label>
-            <button className="rounded-md bg-accent px-4 py-2 font-semibold text-accent-foreground">
+            <SubmitButton
+              pendingLabel="Saving..."
+              className="rounded-md bg-accent px-4 py-2 font-semibold text-accent-foreground"
+            >
               Save profile
-            </button>
+            </SubmitButton>
           </form>
         </section>
 
