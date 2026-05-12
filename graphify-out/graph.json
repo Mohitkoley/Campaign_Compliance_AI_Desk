@@ -1,0 +1,48 @@
+{
+  "directed": false,
+  "multigraph": false,
+  "graph": {},
+  "nodes": [
+    {
+      "label": "electrobun.config.ts",
+      "file_type": "code",
+      "source_file": "electrobun.config.ts",
+      "source_location": "L1",
+      "id": "electrobun_config_ts",
+      "community": 1,
+      "norm_label": "electrobun.config.ts"
+    },
+    {
+      "label": "next.config.ts",
+      "file_type": "code",
+      "source_file": "next.config.ts",
+      "source_location": "L1",
+      "id": "next_config_ts",
+      "community": 0,
+      "norm_label": "next.config.ts"
+    },
+    {
+      "label": "nextConfig",
+      "file_type": "code",
+      "source_file": "next.config.ts",
+      "source_location": "L3",
+      "id": "graphify_corpus_next_config_nextconfig",
+      "community": 0,
+      "norm_label": "nextconfig"
+    }
+  ],
+  "links": [
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "next.config.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "next_config_ts",
+      "target": "graphify_corpus_next_config_nextconfig"
+    }
+  ],
+  "hyperedges": [],
+  "built_at_commit": "ebff2f99dc0c50a1f1370d2e58b20e3c66166ef7"
+}
