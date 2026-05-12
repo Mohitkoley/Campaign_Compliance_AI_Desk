@@ -19,6 +19,16 @@
 
 # production
 /build
+/artifacts
+/.graphify-venv
+/.graphify-corpus
+
+# graphify generated working files
+/graphify-out/cache
+/graphify-out/wiki
+/graphify-out/memory
+/graphify-out/.corpus
+/graphify-out/GRAPH_TREE.html
 
 # misc
 .DS_Store
@@ -33,6 +43,7 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+!.env.*.example
 
 # vercel
 .vercel

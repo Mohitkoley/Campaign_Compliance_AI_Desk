@@ -32,6 +32,13 @@ Run:
 npm run rag:ingest
 ```
 
+Select the target environment explicitly when needed:
+
+```bash
+APP_ENV=development npm run rag:ingest
+APP_ENV=production npm run rag:ingest
+```
+
 Required env:
 
 ```bash
@@ -65,6 +72,8 @@ Run:
 ```bash
 npm run rag:evaluate
 ```
+
+The eval script uses the same environment loader as ingestion, so it reads `.env.development.local` for development runs and `.env.production.local` for production runs when `APP_ENV` is set.
 
 The script imports the JSON test cases, creates an eval run, stores per-case results, and records pass-rate metrics. It currently uses a deterministic baseline so eval storage works without paid model calls. Later it can call the full RAG analyzer.
 

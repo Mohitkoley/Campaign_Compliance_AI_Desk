@@ -1,30 +1,17 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 
+import { loadProjectEnv } from "./env-loader.mjs";
+
 const rootDir = process.cwd();
 const eciDir = path.join(rootDir, "resources", "eci");
 
-loadEnv(".env.local");
-loadEnv(".env");
+loadProjectEnv({ rootDir });
 
 const embeddingModel = process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small";
-
-function loadEnv(fileName) {
-  const filePath = path.join(rootDir, fileName);
-  if (!existsSync(filePath)) return;
-
-  for (const line of readFileSync(filePath, "utf8").split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#") || !trimmed.includes("=")) continue;
-    const [key, ...rest] = trimmed.split("=");
-    if (!process.env[key]) {
-      process.env[key] = rest.join("=").replace(/^["']|["']$/g, "");
-    }
-  }
-}
 
 function requiredEnv(key) {
   const value = process.env[key];
