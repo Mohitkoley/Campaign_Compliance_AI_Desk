@@ -8,40 +8,43 @@ cd "$repo_root"
 echo "[graphify pre-push] refreshing code-only graph..."
 GRAPHIFY_CODE_ONLY=1 python3 scripts/graphify_workflow.py run >/dev/null
 
+# Reset commit-hash stamps in generated files to HEAD's values.
+# This avoids infinite loops: each regenerated graph stamps the current HEAD hash,
+# so committing it changes HEAD, and the next run always sees a diff.
+python3 -c "
+import json, re, subprocess
+
+def head_file(path):
+    try:
+        return subprocess.check_output(['git','show','HEAD:'+path], stderr=subprocess.DEVNULL).decode()
+    except Exception:
+        return None
+
+# graph.json: reset built_at_commit
+head_json = head_file('graphify-out/graph.json')
+if head_json:
+    head_data = json.loads(head_json)
+    prev = head_data.get('built_at_commit', '')
+    if prev:
+        current = json.load(open('graphify-out/graph.json'))
+        current['built_at_commit'] = prev
+        with open('graphify-out/graph.json', 'w') as f:
+            json.dump(current, f, indent=2)
+
+# GRAPH_REPORT.md: reset the commit hash line
+head_report = head_file('graphify-out/GRAPH_REPORT.md')
+if head_report:
+    m = re.search(r'Built from commit: \x60([^\x60]+)\x60', head_report)
+    if m:
+        prev_hash = m.group(1)
+        path = 'graphify-out/GRAPH_REPORT.md'
+        content = open(path).read()
+        content = re.sub(r'Built from commit: \x60[^\x60]+\x60', 'Built from commit: \x60' + prev_hash + '\x60', content)
+        with open(path, 'w') as f:
+            f.write(content)
+" 2>/dev/null || true
+
 git add graphify-out/graph.json graphify-out/graph.html graphify-out/GRAPH_REPORT.md graphify-out/manifest.json
-
-# Skip commit if only built_at_commit changed (which always changes on each run).
-# Compare graph content as parsed JSON, ignoring the built_at_commit field.
-only_meta_changed() {
-  python3 -c "
-import json, sys
-try:
-    staged = json.load(open('graphify-out/graph.json'))
-    committed = json.loads(__import__('subprocess').check_output(['git','show','HEAD:graphify-out/graph.json']).decode())
-    for k in staged:
-        if k == 'built_at_commit':
-            continue
-        if staged[k] != committed.get(k):
-            sys.exit(1)
-    sys.exit(0)
-except Exception:
-    sys.exit(1)
-" 2>/dev/null || return 1
-  return 0
-}
-
-if ! git diff --cached --quiet -- graphify-out/graph.json graphify-out/graph.html graphify-out/GRAPH_REPORT.md graphify-out/manifest.json; then
-  # Check if only graph.json changed with just built_at_commit, and other files unchanged
-  json_only_meta=true
-  if git diff --cached --name-only -- graphify-out/graph.html graphify-out/GRAPH_REPORT.md graphify-out/manifest.json 2>/dev/null | grep -q .; then
-    json_only_meta=false
-  fi
-  if $json_only_meta && only_meta_changed; then
-    echo "[graphify pre-push] only built_at_commit changed (no-op). Unstaging."
-    git reset -- graphify-out/graph.json graphify-out/graph.html graphify-out/GRAPH_REPORT.md graphify-out/manifest.json 2>/dev/null || true
-    exit 0
-  fi
-fi
 
 if git diff --cached --quiet -- graphify-out/graph.json graphify-out/graph.html graphify-out/GRAPH_REPORT.md graphify-out/manifest.json; then
   echo "[graphify pre-push] graph artifacts unchanged."
