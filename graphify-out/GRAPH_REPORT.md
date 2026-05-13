@@ -1,4 +1,4 @@
-# Graph Report - .graphify-corpus  (2026-05-12)
+# Graph Report - .graphify-corpus  (2026-05-14)
 
 ## Corpus Check
 - 2 files · ~58 words
