@@ -12,6 +12,13 @@
     "desktop:build:stable": "electrobun build --env=stable",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "e2e:install": "playwright install chromium",
+    "e2e:seed": "node scripts/e2e-seed.mjs",
+    "e2e:cleanup": "node scripts/e2e-cleanup.mjs",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report",
     "graphify:install": "python3 scripts/graphify_workflow.py install",
     "graphify": "python3 scripts/graphify_workflow.py run",
     "graphify:code-only": "GRAPHIFY_CODE_ONLY=1 python3 scripts/graphify_workflow.py run",
@@ -41,6 +48,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.60.0",
     "@tailwindcss/postcss": "^4",
     "@types/bun": "^1.3.3",
     "@types/node": "^20",

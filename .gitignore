@@ -12,6 +12,9 @@
 
 # testing
 /coverage
+/playwright-report
+/test-results
+/e2e/.auth
 
 # next.js
 /.next/
@@ -39,6 +42,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+.npm-cache
+.npm-logs
 
 # env files (can opt-in for committing if needed)
 .env*
@@ -52,3 +57,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .tmp
+.npm-cache
+.npm-logs

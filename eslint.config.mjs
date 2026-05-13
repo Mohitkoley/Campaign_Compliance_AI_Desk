@@ -10,8 +10,16 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     ".vercel/**",
+    ".graphify-venv/**",
+    ".graphify-corpus/**",
+    "graphify-out/**",
+    "playwright-report/**",
+    "test-results/**",
+    ".npm-cache/**",
+    ".npm-logs/**",
     "out/**",
     "build/**",
+    "artifacts/**",
     "next-env.d.ts",
   ]),
 ]);
