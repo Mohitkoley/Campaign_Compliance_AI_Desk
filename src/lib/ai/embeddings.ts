@@ -1,50 +1,30 @@
-const OAIBEST_API_KEY = process.env.OAIBEST_API_KEY;
-const OAIBEST_BASE_URL = process.env.OAIBEST_BASE_URL;
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-const AIRFORCE_API_KEY = process.env.AIRFORCE_API_KEY;
-
-function getEmbeddingEndpoint() {
-  if (OAIBEST_API_KEY && OAIBEST_BASE_URL) {
-    return `${OAIBEST_BASE_URL}/v1/embeddings`;
-  }
-  if (OPENAI_API_KEY) {
-    return "https://api.openai.com/v1/embeddings";
-  }
-  if (AIRFORCE_API_KEY) {
-    return "https://api.airforce/v1/embeddings";
-  }
-  return "https://api.openai.com/v1/embeddings";
-}
-
-function getEmbeddingApiKey() {
-  return OAIBEST_API_KEY || OPENAI_API_KEY || AIRFORCE_API_KEY;
-}
+import {
+  getEffectiveAiProviderConfig,
+  openAiCompatibleEndpoint,
+} from "@/lib/ai/provider-config";
 
 type EmbeddingResponse = {
   data?: Array<{ embedding?: number[] }>;
   error?: { message?: string };
 };
 
-export const defaultEmbeddingModel =
-  process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small";
-
 export async function generateEmbedding(input: string) {
-  const apiKey = getEmbeddingApiKey();
+  const config = await getEffectiveAiProviderConfig();
   const trimmed = input.trim();
 
-  if (!apiKey || !trimmed) {
+  if (!config || !trimmed) {
     return null;
   }
 
-  const response = await fetch(getEmbeddingEndpoint(), {
+  const response = await fetch(openAiCompatibleEndpoint(config.baseUrl, "embeddings"), {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${config.apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
       input: trimmed.slice(0, 24000),
-      model: defaultEmbeddingModel,
+      model: config.embeddingModel,
       encoding_format: "float",
     }),
   });

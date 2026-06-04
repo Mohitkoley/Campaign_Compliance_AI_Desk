@@ -13,7 +13,16 @@ import { SubmitButton } from "@/components/form-controls";
 import { getPlatformAdminState } from "@/lib/platform-admin";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { PlatformAdminSetupNotice } from "./setup-notice";
-import { createPackage, updatePackageStatus, upsertClientAccount } from "./actions";
+import {
+  createPackage,
+  deletePackage,
+  removeAiProviderConfig,
+  updateActiveAiEnvironment,
+  updatePackage,
+  updatePackageStatus,
+  upsertAiProviderConfig,
+  upsertClientAccount,
+} from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -39,13 +48,33 @@ type ClientAccountRow = {
 type PackageRow = {
   id: string;
   name: string;
+  description: string | null;
   monthly_price: number;
   yearly_price: number;
   currency: string;
   max_users: number | null;
   max_creatives: number | null;
   storage_limit_mb: number | null;
+  feature_flags: Record<string, unknown>;
   active: boolean;
+};
+
+type AiRuntimeEnvironment = "development" | "production";
+
+type AiSettingRow = {
+  id: string;
+  environment: AiRuntimeEnvironment;
+  provider: "openai" | "oaibest" | "airforce";
+  api_key_hint: string;
+  base_url: string | null;
+  analysis_model: string | null;
+  embedding_model: string | null;
+  active: boolean;
+  updated_at: string;
+};
+
+type RuntimeSettingsRow = {
+  active_environment: AiRuntimeEnvironment;
 };
 
 type SubscriptionRow = {
@@ -76,13 +105,31 @@ export default async function SuperAdminPage() {
     return <PlatformAdminSetupNotice profile={state.profile} />;
   }
 
-  const [orgsResult, accountsResult, packagesResult, subscriptionsResult, paymentsResult] =
+  const [
+    orgsResult,
+    accountsResult,
+    packagesResult,
+    subscriptionsResult,
+    paymentsResult,
+    runtimeResult,
+    aiSettingsResult,
+  ] =
     await Promise.all([
       state.admin.from("organizations").select("id, name, created_at").order("created_at", { ascending: false }),
       state.admin.from("client_accounts").select("*"),
       state.admin.from("subscription_packages").select("*").order("monthly_price", { ascending: true }),
       state.admin.from("client_subscriptions").select("*").order("created_at", { ascending: false }),
       state.admin.from("client_payments").select("*").order("created_at", { ascending: false }),
+      state.admin
+        .from("platform_runtime_settings")
+        .select("active_environment")
+        .eq("id", true)
+        .maybeSingle<RuntimeSettingsRow>(),
+      state.admin
+        .from("platform_ai_settings")
+        .select("id, environment, provider, api_key_hint, base_url, analysis_model, embedding_model, active, updated_at")
+        .order("environment", { ascending: true })
+        .order("provider", { ascending: true }),
     ]);
 
   const organizations = (orgsResult.data ?? []) as Organization[];
@@ -90,6 +137,10 @@ export default async function SuperAdminPage() {
   const packages = (packagesResult.data ?? []) as PackageRow[];
   const subscriptions = (subscriptionsResult.data ?? []) as SubscriptionRow[];
   const payments = (paymentsResult.data ?? []) as PaymentRow[];
+  const activeEnvironment =
+    runtimeResult.data?.active_environment ??
+    (process.env.APP_ENV === "production" ? "production" : "development");
+  const aiSettings = (aiSettingsResult.data ?? []) as AiSettingRow[];
 
   const accountByOrg = new Map(accounts.map((account) => [account.organization_id, account]));
   const packageById = new Map(packages.map((pkg) => [pkg.id, pkg]));
@@ -120,7 +171,12 @@ export default async function SuperAdminPage() {
     .reduce((sum, item) => sum + Number(item.amount ?? 0) - Number(item.discount ?? 0), 0);
 
   return (
-    <AppShell profile={state.profile} isPlatformAdmin={true} active="/super-admin">
+    <AppShell
+      profile={state.profile}
+      isPlatformAdmin={true}
+      active="/super-admin"
+      topBarControls={<RuntimeEnvironmentSwitch activeEnvironment={activeEnvironment} />}
+    >
       <div className="flex flex-col gap-6">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-accent">
@@ -141,6 +197,133 @@ export default async function SuperAdminPage() {
           <Metric icon={AlertTriangle} label="Past due" value={pastDueClients} />
           <Metric icon={CalendarClock} label="Renewals 30d" value={upcomingRenewals} />
           <Metric icon={IndianRupee} label="Monthly revenue" value={formatMoney(monthlyRevenue)} />
+        </section>
+
+        <section className="grid gap-6 xl:grid-cols-[420px_1fr]">
+          <div className="rounded-lg border border-border bg-surface p-5">
+            <p className="text-xs font-semibold uppercase tracking-wide text-accent">
+              AI runtime
+            </p>
+            <h2 className="mt-2 font-semibold">Provider key setup</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              Super Admin controls the platform AI provider. API keys are saved
+              server-side and shown back only as a masked hint.
+            </p>
+            <form action={upsertAiProviderConfig} className="mt-4 space-y-3">
+              <Select name="environment" label="Environment" defaultValue={activeEnvironment}>
+                <option value="development">Development</option>
+                <option value="production">Production</option>
+              </Select>
+              <Select name="provider" label="Provider" defaultValue="oaibest">
+                <option value="oaibest">OAIBEST</option>
+                <option value="openai">OpenAI</option>
+                <option value="airforce">Airforce</option>
+              </Select>
+              <Input
+                name="api_key"
+                label="API key"
+                type="password"
+                autoComplete="off"
+                placeholder="Paste provider API key"
+              />
+              <Input
+                name="base_url"
+                label="Base URL"
+                placeholder="https://api.oaibest.com"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <Input
+                  name="analysis_model"
+                  label="Analysis model"
+                  placeholder="gpt-4o-mini"
+                />
+                <Input
+                  name="embedding_model"
+                  label="Embedding model"
+                  placeholder="text-embedding-3-small"
+                />
+              </div>
+              <input type="hidden" name="active" value="true" />
+              <SubmitButton
+                pendingLabel="Saving..."
+                className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground"
+              >
+                Save and activate provider
+              </SubmitButton>
+            </form>
+          </div>
+
+          <div className="rounded-lg border border-border bg-surface">
+            <div className="border-b border-border px-5 py-4">
+              <h2 className="font-semibold">Saved provider configs</h2>
+            </div>
+            <div className="divide-y divide-border">
+              {aiSettings.length === 0 ? (
+                <p className="p-5 text-sm text-muted-foreground">
+                  No saved provider keys yet. The app will use server environment
+                  variables until a provider is saved and activated here.
+                </p>
+              ) : (
+                aiSettings.map((setting) => (
+                  <div key={setting.id} className="p-5">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="font-medium">
+                          {providerLabel(setting.provider)} · {environmentLabel(setting.environment)}
+                        </p>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          Key {setting.api_key_hint} · Updated {formatDate(setting.updated_at)}
+                        </p>
+                      </div>
+                      <StatusBadge value={setting.active ? "active" : "saved"} />
+                    </div>
+                    <form action={upsertAiProviderConfig} className="grid gap-3 md:grid-cols-2">
+                      <input type="hidden" name="environment" value={setting.environment} />
+                      <input type="hidden" name="provider" value={setting.provider} />
+                      <Input
+                        name="api_key"
+                        label="Replace API key"
+                        type="password"
+                        autoComplete="off"
+                        placeholder="Leave blank to keep saved key"
+                      />
+                      <Input
+                        name="base_url"
+                        label="Base URL"
+                        defaultValue={setting.base_url ?? ""}
+                      />
+                      <Input
+                        name="analysis_model"
+                        label="Analysis model"
+                        defaultValue={setting.analysis_model ?? ""}
+                      />
+                      <Input
+                        name="embedding_model"
+                        label="Embedding model"
+                        defaultValue={setting.embedding_model ?? ""}
+                      />
+                      <input type="hidden" name="active" value="true" />
+                      <SubmitButton
+                        pendingLabel="Updating..."
+                        className="rounded-md border border-border px-4 py-2 text-sm font-semibold"
+                      >
+                        Update and activate
+                      </SubmitButton>
+                    </form>
+                    <form action={removeAiProviderConfig} className="mt-3">
+                      <input type="hidden" name="setting_id" value={setting.id} />
+                      <SubmitButton
+                        pendingLabel="Removing..."
+                        className="text-sm font-medium text-danger"
+                      >
+                        Remove provider config
+                      </SubmitButton>
+                    </form>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </section>
 
         <section className="grid gap-6 xl:grid-cols-[1.3fr_420px]">
@@ -270,20 +453,89 @@ export default async function SuperAdminPage() {
                       </div>
                       <StatusBadge value={pkg.active ? "active" : "archived"} />
                     </div>
-                    <form action={updatePackageStatus} className="mt-3">
+                    <form action={updatePackage} className="mt-4 space-y-3">
                       <input type="hidden" name="package_id" value={pkg.id} />
-                      <input
-                        type="hidden"
-                        name="active"
-                        value={pkg.active ? "false" : "true"}
+                      <Input name="name" label="Name" defaultValue={pkg.name} required />
+                      <Input
+                        name="description"
+                        label="Description"
+                        defaultValue={pkg.description ?? ""}
                       />
+                      <div className="grid grid-cols-2 gap-3">
+                        <Input
+                          name="monthly_price"
+                          label="Monthly price"
+                          type="number"
+                          defaultValue={pkg.monthly_price}
+                        />
+                        <Input
+                          name="yearly_price"
+                          label="Yearly price"
+                          type="number"
+                          defaultValue={pkg.yearly_price}
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <Input
+                          name="max_users"
+                          label="Max users"
+                          type="number"
+                          defaultValue={pkg.max_users ?? ""}
+                        />
+                        <Input
+                          name="max_creatives"
+                          label="Max creatives"
+                          type="number"
+                          defaultValue={pkg.max_creatives ?? ""}
+                        />
+                      </div>
+                      <Input
+                        name="storage_limit_mb"
+                        label="Storage limit MB"
+                        type="number"
+                        defaultValue={pkg.storage_limit_mb ?? ""}
+                      />
+                      <label className="block">
+                        <span className="text-sm font-medium">Feature flags JSON</span>
+                        <textarea
+                          name="feature_flags"
+                          rows={4}
+                          defaultValue={JSON.stringify(pkg.feature_flags ?? {}, null, 2)}
+                          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-sm"
+                        />
+                      </label>
                       <SubmitButton
-                        pendingLabel={pkg.active ? "Archiving..." : "Activating..."}
-                        className="text-sm font-medium text-accent"
+                        pendingLabel="Updating..."
+                        className="rounded-md border border-border px-4 py-2 text-sm font-semibold"
                       >
-                        {pkg.active ? "Archive" : "Activate"}
+                        Update package
                       </SubmitButton>
                     </form>
+                    <div className="mt-3 flex gap-4">
+                      <form action={updatePackageStatus}>
+                        <input type="hidden" name="package_id" value={pkg.id} />
+                        <input
+                          type="hidden"
+                          name="active"
+                          value={pkg.active ? "false" : "true"}
+                        />
+                        <SubmitButton
+                          pendingLabel={pkg.active ? "Archiving..." : "Activating..."}
+                          className="text-sm font-medium text-accent"
+                        >
+                          {pkg.active ? "Archive" : "Activate"}
+                        </SubmitButton>
+                      </form>
+                      <form action={deletePackage}>
+                        <input type="hidden" name="package_id" value={pkg.id} />
+                        <SubmitButton
+                          pendingLabel="Deleting..."
+                          className="text-sm font-medium text-danger"
+                        >
+                          Delete
+                        </SubmitButton>
+                      </form>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -373,4 +625,72 @@ function Input({
       />
     </label>
   );
+}
+
+function Select({
+  label,
+  children,
+  ...props
+}: React.SelectHTMLAttributes<HTMLSelectElement> & {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="text-sm font-medium">{label}</span>
+      <select
+        {...props}
+        className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2"
+      >
+        {children}
+      </select>
+    </label>
+  );
+}
+
+function RuntimeEnvironmentSwitch({
+  activeEnvironment,
+}: {
+  activeEnvironment: AiRuntimeEnvironment;
+}) {
+  return (
+    <form
+      action={updateActiveAiEnvironment}
+      className="hidden items-center gap-2 rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium md:flex"
+    >
+      <span className="text-muted-foreground">AI env</span>
+      <button
+        name="active_environment"
+        value="development"
+        className={`rounded px-2 py-1 ${
+          activeEnvironment === "development"
+            ? "bg-accent text-accent-foreground"
+            : "text-muted-foreground hover:text-foreground"
+        }`}
+      >
+        Dev
+      </button>
+      <button
+        name="active_environment"
+        value="production"
+        className={`rounded px-2 py-1 ${
+          activeEnvironment === "production"
+            ? "bg-accent text-accent-foreground"
+            : "text-muted-foreground hover:text-foreground"
+        }`}
+      >
+        Prod
+      </button>
+    </form>
+  );
+}
+
+function providerLabel(provider: AiSettingRow["provider"]) {
+  if (provider === "oaibest") return "OAIBEST";
+  if (provider === "airforce") return "Airforce";
+  return "OpenAI";
+}
+
+function environmentLabel(environment: AiRuntimeEnvironment) {
+  return environment === "production" ? "Production" : "Development";
 }

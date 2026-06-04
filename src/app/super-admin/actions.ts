@@ -16,6 +16,22 @@ function getNumber(formData: FormData, key: string) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function maskApiKey(apiKey: string) {
+  if (apiKey.length <= 8) return "saved";
+  return `${apiKey.slice(0, 4)}...${apiKey.slice(-4)}`;
+}
+
+function parseFeatureFlags(formData: FormData) {
+  const featureFlagsText = getString(formData, "feature_flags");
+  if (!featureFlagsText) return {};
+
+  try {
+    return JSON.parse(featureFlagsText) as Record<string, unknown>;
+  } catch {
+    throw new Error("Feature flags must be valid JSON.");
+  }
+}
+
 async function writeAudit({
   action,
   entityType,
@@ -91,17 +107,6 @@ export async function createPackage(formData: FormData) {
     throw new Error("Package name is required.");
   }
 
-  const featureFlagsText = getString(formData, "feature_flags");
-  let featureFlags: Record<string, unknown> = {};
-
-  if (featureFlagsText) {
-    try {
-      featureFlags = JSON.parse(featureFlagsText) as Record<string, unknown>;
-    } catch {
-      throw new Error("Feature flags must be valid JSON.");
-    }
-  }
-
   const payload = {
     name,
     description: getString(formData, "description") || null,
@@ -111,7 +116,7 @@ export async function createPackage(formData: FormData) {
     max_users: getNumber(formData, "max_users"),
     max_creatives: getNumber(formData, "max_creatives"),
     storage_limit_mb: getNumber(formData, "storage_limit_mb"),
-    feature_flags: featureFlags,
+    feature_flags: parseFeatureFlags(formData),
     active: getString(formData, "active") !== "false",
   };
 
@@ -127,6 +132,44 @@ export async function createPackage(formData: FormData) {
     action: "subscription_package.created",
     entityType: "subscription_package",
     entityId: data?.id,
+    metadata: payload,
+  });
+
+  revalidatePath("/super-admin");
+}
+
+export async function updatePackage(formData: FormData) {
+  const context = await requirePlatformAdmin();
+  const packageId = getString(formData, "package_id");
+  const name = getString(formData, "name");
+
+  if (!packageId || !name) {
+    throw new Error("Package id and name are required.");
+  }
+
+  const payload = {
+    name,
+    description: getString(formData, "description") || null,
+    monthly_price: getNumber(formData, "monthly_price") ?? 0,
+    yearly_price: getNumber(formData, "yearly_price") ?? 0,
+    currency: getString(formData, "currency") || "INR",
+    max_users: getNumber(formData, "max_users"),
+    max_creatives: getNumber(formData, "max_creatives"),
+    storage_limit_mb: getNumber(formData, "storage_limit_mb"),
+    feature_flags: parseFeatureFlags(formData),
+  };
+
+  const { error } = await context.admin
+    .from("subscription_packages")
+    .update(payload)
+    .eq("id", packageId);
+
+  if (error) throw new Error(error.message);
+
+  await writeAudit({
+    action: "subscription_package.updated",
+    entityType: "subscription_package",
+    entityId: packageId,
     metadata: payload,
   });
 
@@ -154,6 +197,147 @@ export async function updatePackageStatus(formData: FormData) {
     entityType: "subscription_package",
     entityId: packageId,
     metadata: { active },
+  });
+
+  revalidatePath("/super-admin");
+}
+
+export async function deletePackage(formData: FormData) {
+  const context = await requirePlatformAdmin();
+  const packageId = getString(formData, "package_id");
+
+  if (!packageId) throw new Error("Package id is required.");
+
+  const { error } = await context.admin
+    .from("subscription_packages")
+    .delete()
+    .eq("id", packageId);
+
+  if (error) throw new Error(error.message);
+
+  await writeAudit({
+    action: "subscription_package.deleted",
+    entityType: "subscription_package",
+    entityId: packageId,
+  });
+
+  revalidatePath("/super-admin");
+}
+
+export async function updateActiveAiEnvironment(formData: FormData) {
+  const context = await requirePlatformAdmin();
+  const environment = getString(formData, "active_environment");
+
+  if (environment !== "development" && environment !== "production") {
+    throw new Error("Choose development or production.");
+  }
+
+  const { error } = await context.admin
+    .from("platform_runtime_settings")
+    .upsert({ id: true, active_environment: environment }, { onConflict: "id" });
+
+  if (error) throw new Error(error.message);
+
+  await writeAudit({
+    action: "platform_ai_runtime.updated",
+    entityType: "platform_runtime_settings",
+    metadata: { active_environment: environment },
+  });
+
+  revalidatePath("/super-admin");
+}
+
+export async function upsertAiProviderConfig(formData: FormData) {
+  const context = await requirePlatformAdmin();
+  const environment = getString(formData, "environment");
+  const provider = getString(formData, "provider");
+  const apiKey = getString(formData, "api_key");
+
+  if (environment !== "development" && environment !== "production") {
+    throw new Error("Choose development or production.");
+  }
+
+  if (provider !== "openai" && provider !== "oaibest" && provider !== "airforce") {
+    throw new Error("Choose a supported provider.");
+  }
+
+  const { data: existing, error: existingError } = await context.admin
+    .from("platform_ai_settings")
+    .select("api_key, api_key_hint")
+    .eq("environment", environment)
+    .eq("provider", provider)
+    .maybeSingle<{ api_key: string; api_key_hint: string }>();
+
+  if (existingError) throw new Error(existingError.message);
+  if (!apiKey && !existing?.api_key) {
+    throw new Error("API key is required the first time you save a provider.");
+  }
+
+  const shouldActivate = getString(formData, "active") === "true";
+  const payload = {
+    environment,
+    provider,
+    api_key: apiKey || existing?.api_key,
+    api_key_hint: apiKey ? maskApiKey(apiKey) : existing?.api_key_hint,
+    base_url: getString(formData, "base_url") || null,
+    analysis_model: getString(formData, "analysis_model") || null,
+    embedding_model: getString(formData, "embedding_model") || null,
+    active: shouldActivate,
+  };
+
+  if (shouldActivate) {
+    const { error } = await context.admin
+      .from("platform_ai_settings")
+      .update({ active: false })
+      .eq("environment", environment)
+      .neq("provider", provider);
+
+    if (error) throw new Error(error.message);
+  }
+
+  const { data, error } = await context.admin
+    .from("platform_ai_settings")
+    .upsert(payload, { onConflict: "environment,provider" })
+    .select("id")
+    .single();
+
+  if (error) throw new Error(error.message);
+
+  await writeAudit({
+    action: "platform_ai_provider.upserted",
+    entityType: "platform_ai_settings",
+    entityId: data?.id,
+    metadata: {
+      environment,
+      provider,
+      api_key_hint: payload.api_key_hint,
+      base_url: payload.base_url,
+      analysis_model: payload.analysis_model,
+      embedding_model: payload.embedding_model,
+      active: payload.active,
+    },
+  });
+
+  revalidatePath("/super-admin");
+}
+
+export async function removeAiProviderConfig(formData: FormData) {
+  const context = await requirePlatformAdmin();
+  const settingId = getString(formData, "setting_id");
+
+  if (!settingId) throw new Error("Provider setting id is required.");
+
+  const { error } = await context.admin
+    .from("platform_ai_settings")
+    .delete()
+    .eq("id", settingId);
+
+  if (error) throw new Error(error.message);
+
+  await writeAudit({
+    action: "platform_ai_provider.removed",
+    entityType: "platform_ai_settings",
+    entityId: settingId,
   });
 
   revalidatePath("/super-admin");

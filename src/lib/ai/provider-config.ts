@@ -1,0 +1,136 @@
+import "server-only";
+
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+
+export type AiProvider = "openai" | "oaibest" | "airforce";
+export type AiRuntimeEnvironment = "development" | "production";
+
+export type EffectiveAiProviderConfig = {
+  provider: AiProvider;
+  environment: AiRuntimeEnvironment;
+  apiKey: string;
+  baseUrl: string;
+  analysisModel: string;
+  embeddingModel: string;
+  source: "platform" | "env";
+};
+
+type PlatformRuntimeRow = {
+  active_environment: AiRuntimeEnvironment;
+};
+
+type PlatformAiSettingRow = {
+  environment: AiRuntimeEnvironment;
+  provider: AiProvider;
+  api_key: string;
+  base_url: string | null;
+  analysis_model: string | null;
+  embedding_model: string | null;
+};
+
+const defaultAnalysisModel = process.env.OPENAI_ANALYSIS_MODEL || "gpt-4o-mini";
+const defaultEmbeddingModel = process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small";
+
+export function normalizeOpenAiBaseUrl(baseUrl: string) {
+  const trimmed = baseUrl.replace(/\/+$/, "");
+  return trimmed.endsWith("/v1") ? trimmed : `${trimmed}/v1`;
+}
+
+export function openAiCompatibleEndpoint(baseUrl: string, path: "chat/completions" | "embeddings") {
+  return `${normalizeOpenAiBaseUrl(baseUrl)}/${path}`;
+}
+
+function currentProcessEnvironment(): AiRuntimeEnvironment {
+  if (process.env.AI_RUNTIME_ENV === "production" || process.env.APP_ENV === "production") {
+    return "production";
+  }
+
+  return "development";
+}
+
+function envFallbackConfig(): EffectiveAiProviderConfig | null {
+  if (process.env.OAIBEST_API_KEY) {
+    return {
+      provider: "oaibest",
+      environment: currentProcessEnvironment(),
+      apiKey: process.env.OAIBEST_API_KEY,
+      baseUrl: process.env.OAIBEST_BASE_URL || "https://api.oaibest.com",
+      analysisModel: defaultAnalysisModel,
+      embeddingModel: defaultEmbeddingModel,
+      source: "env",
+    };
+  }
+
+  if (process.env.OPENAI_API_KEY) {
+    return {
+      provider: "openai",
+      environment: currentProcessEnvironment(),
+      apiKey: process.env.OPENAI_API_KEY,
+      baseUrl: "https://api.openai.com",
+      analysisModel: defaultAnalysisModel,
+      embeddingModel: defaultEmbeddingModel,
+      source: "env",
+    };
+  }
+
+  if (process.env.AIRFORCE_API_KEY) {
+    return {
+      provider: "airforce",
+      environment: currentProcessEnvironment(),
+      apiKey: process.env.AIRFORCE_API_KEY,
+      baseUrl: "https://api.airforce",
+      analysisModel: defaultAnalysisModel,
+      embeddingModel: defaultEmbeddingModel,
+      source: "env",
+    };
+  }
+
+  return null;
+}
+
+function defaultBaseUrl(provider: AiProvider) {
+  if (provider === "oaibest") return process.env.OAIBEST_BASE_URL || "https://api.oaibest.com";
+  if (provider === "airforce") return "https://api.airforce";
+  return "https://api.openai.com";
+}
+
+export async function getActiveAiRuntimeEnvironment() {
+  const admin = createSupabaseAdminClient();
+
+  if (!admin) return currentProcessEnvironment();
+
+  const { data } = await admin
+    .from("platform_runtime_settings")
+    .select("active_environment")
+    .eq("id", true)
+    .maybeSingle<PlatformRuntimeRow>();
+
+  return data?.active_environment ?? currentProcessEnvironment();
+}
+
+export async function getEffectiveAiProviderConfig(): Promise<EffectiveAiProviderConfig | null> {
+  const admin = createSupabaseAdminClient();
+  const fallback = envFallbackConfig();
+
+  if (!admin) return fallback;
+
+  const environment = await getActiveAiRuntimeEnvironment().catch(() => currentProcessEnvironment());
+  const { data, error } = await admin
+    .from("platform_ai_settings")
+    .select("environment, provider, api_key, base_url, analysis_model, embedding_model")
+    .eq("environment", environment)
+    .eq("active", true)
+    .maybeSingle<PlatformAiSettingRow>();
+
+  if (error || !data?.api_key) return fallback;
+
+  return {
+    provider: data.provider,
+    environment: data.environment,
+    apiKey: data.api_key,
+    baseUrl: data.base_url || defaultBaseUrl(data.provider),
+    analysisModel: data.analysis_model || defaultAnalysisModel,
+    embeddingModel: data.embedding_model || defaultEmbeddingModel,
+    source: "platform",
+  };
+}

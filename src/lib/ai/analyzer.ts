@@ -4,6 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { analyzeCreativeMock } from "@/lib/ai/mock";
+import {
+  getEffectiveAiProviderConfig,
+  openAiCompatibleEndpoint,
+} from "@/lib/ai/provider-config";
 import { createComplianceReviewPrompt, complianceSystemPrompt } from "@/lib/ai/prompts";
 import { retrieveComplianceContext, splitRetrievedContext } from "@/lib/ai/retrieval";
 import { analysisJsonSchema, validateComplianceAnalysis } from "@/lib/ai/schemas";
@@ -33,18 +37,6 @@ function creativeText(input: AnalyzeInput) {
     .join("\n\n");
 }
 
-function getApiConfig() {
-  const AIRFORCE_API_KEY = process.env.AIRFORCE_API_KEY;
-  const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-  
-  const apiKey = AIRFORCE_API_KEY || OPENAI_API_KEY;
-  const baseUrl = AIRFORCE_API_KEY 
-    ? "https://api.airforce/v1" 
-    : "https://api.openai.com/v1";
-  
-  return { apiKey, baseUrl };
-}
-
 async function analyzeWithOpenAI({
   input,
   eciResources,
@@ -54,23 +46,23 @@ async function analyzeWithOpenAI({
   eciResources: string[];
   partyResources: string[];
 }) {
-  const { apiKey, baseUrl } = getApiConfig();
+  const config = await getEffectiveAiProviderConfig();
 
-  if (!apiKey) return null;
+  if (!config) return null;
 
   const prompt = createComplianceReviewPrompt(creativeText(input), input.sourceType, {
     eciResources,
     partyResources,
   });
 
-  const response = await fetch(`${baseUrl}/chat/completions`, {
+  const response = await fetch(openAiCompatibleEndpoint(config.baseUrl, "chat/completions"), {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${config.apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: process.env.OPENAI_ANALYSIS_MODEL || "gpt-4o-mini",
+      model: config.analysisModel,
       messages: [
         { role: "system", content: complianceSystemPrompt },
         { role: "user", content: prompt },
@@ -101,7 +93,10 @@ async function analyzeWithOpenAI({
     throw new Error(parsed.error.message);
   }
 
-  return parsed.data;
+  return {
+    report: parsed.data,
+    modelName: config.analysisModel,
+  };
 }
 
 /**
@@ -208,15 +203,15 @@ export async function analyzeCreative({
         rawText: `Video Analysis:\n${analysisText}\n\nTranscript and user notes:\n${input.rawText || "Not provided"}`,
       };
 
-      const coreReport = await analyzeWithOpenAI({
+      const coreAnalysis = await analyzeWithOpenAI({
         input: enrichedInput,
         eciResources,
         partyResources,
       });
 
-      if (coreReport) {
+      if (coreAnalysis) {
         const report: AnalysisReport = {
-          ...coreReport,
+          ...coreAnalysis.report,
           retrieved_context: ragChunks.map((chunk) => ({
             chunk_id: chunk.chunk_id,
             source_title: chunk.source_title,
@@ -233,7 +228,7 @@ export async function analyzeCreative({
 
         return {
           report,
-          modelName: process.env.OPENAI_ANALYSIS_MODEL || "gpt-4o-mini",
+          modelName: coreAnalysis.modelName,
           promptVersion: "compliance-rag-v1-gemini-video",
           retrievedContext: ragChunks,
         };
@@ -254,20 +249,17 @@ export async function analyzeCreative({
   let promptVersion = "mock-v2-rag-aware";
   let analyzerMode: AnalysisReport["analyzer_mode"] = "mock";
 
-  const hasApiKey = process.env.AIRFORCE_API_KEY || process.env.OPENAI_API_KEY;
-  
-  if (hasApiKey) {
-    coreReport = await analyzeWithOpenAI({
-      input,
-      eciResources,
-      partyResources,
-    }).catch(() => null);
+  const coreAnalysis = await analyzeWithOpenAI({
+    input,
+    eciResources,
+    partyResources,
+  }).catch(() => null);
 
-    if (coreReport) {
-      modelName = process.env.OPENAI_ANALYSIS_MODEL || "gpt-4o-mini";
-      promptVersion = "compliance-rag-v1";
-      analyzerMode = "openai";
-    }
+  if (coreAnalysis) {
+    coreReport = coreAnalysis.report;
+    modelName = coreAnalysis.modelName;
+    promptVersion = "compliance-rag-v1";
+    analyzerMode = "openai";
   }
 
   if (!coreReport) {

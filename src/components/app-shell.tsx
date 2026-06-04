@@ -42,11 +42,13 @@ export function AppShell({
   profile,
   active: _active,
   isPlatformAdmin = false,
+  topBarControls,
 }: {
   children: React.ReactNode;
   profile: Profile;
   active?: string;
   isPlatformAdmin?: boolean;
+  topBarControls?: React.ReactNode;
 }) {
   const pathname = usePathname();
   const active = _active ?? pathname;
@@ -212,15 +214,18 @@ export function AppShell({
                 Campaign Compliance AI Desk
               </Link>
             </div>
-            <form action={signOut}>
-              <SubmitButton
-                pendingLabel=""
-                aria-label="Sign out"
-                className="h-9 w-9 rounded-md text-muted-foreground hover:text-foreground"
-              >
-                <LogOut className="h-5 w-5" />
-              </SubmitButton>
-            </form>
+            <div className="flex items-center gap-2">
+              {topBarControls}
+              <form action={signOut}>
+                <SubmitButton
+                  pendingLabel=""
+                  aria-label="Sign out"
+                  className="h-9 w-9 rounded-md text-muted-foreground hover:text-foreground"
+                >
+                  <LogOut className="h-5 w-5" />
+                </SubmitButton>
+              </form>
+            </div>
           </div>
 
           {/* Quick-nav chips on mobile */}
