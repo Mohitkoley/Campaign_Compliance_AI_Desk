@@ -51,8 +51,8 @@ export default async function NewCreativePage() {
                 <option value="text">Text</option>
                 <option value="image">Poster / image</option>
                 <option value="pdf">PDF</option>
-                <option value="audio">Audio transcript</option>
-                <option value="video">Video transcript</option>
+                <option value="audio">Audio</option>
+                <option value="video">Video</option>
                 <option value="screenshot">Screenshot</option>
               </select>
             </Field>
@@ -79,7 +79,7 @@ export default async function NewCreativePage() {
               <textarea
                 name="raw_text"
                 rows={8}
-                placeholder="Paste script, social caption, visible poster text, PDF excerpt, or transcript."
+                placeholder="Paste script, social caption, visible poster text, PDF excerpt, transcript, or notes for the uploaded video."
                 className="min-h-44 w-full resize-y bg-transparent outline-none"
               />
             </div>
@@ -89,7 +89,7 @@ export default async function NewCreativePage() {
             name="file"
             label="Upload file"
             accept="image/*,.pdf,video/*,audio/*"
-            helpText="Images, PDFs, video, and audio can be attached for review."
+            helpText="Attach an image, PDF, audio file, or video file for review."
             className="mt-5"
           />
 

@@ -82,6 +82,10 @@ function issueRuleSource(issue: AnalysisReport["issues"][number]) {
   return issue.rule_source ?? "Compliance guidance";
 }
 
+function isVideoCreative(creative: Creative) {
+  return creative.source_type === "video" || creative.file_type?.startsWith("video/");
+}
+
 export default async function CreativeReportPage({
   params,
 }: {
@@ -444,12 +448,26 @@ export default async function CreativeReportPage({
             </p>
           )}
           {signedFileUrl ? (
-            <a
-              href={signedFileUrl}
-              className="mt-4 inline-flex text-sm font-medium text-accent"
-            >
-              Open uploaded file
-            </a>
+            <div className="mt-4">
+              {isVideoCreative(creative) ? (
+                <video
+                  controls
+                  preload="metadata"
+                  className="aspect-video w-full rounded-md border border-border bg-black"
+                >
+                  <source
+                    src={signedFileUrl}
+                    type={creative.file_type ?? "video/mp4"}
+                  />
+                </video>
+              ) : null}
+              <a
+                href={signedFileUrl}
+                className="mt-3 inline-flex text-sm font-medium text-accent"
+              >
+                Open uploaded file
+              </a>
+            </div>
           ) : null}
         </section>
       </article>

@@ -13,6 +13,15 @@ function getString(formData: FormData, key: string) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function sourceTypeFromFile(file: File): SourceType | null {
+  if (file.type.startsWith("video/")) return "video";
+  if (file.type.startsWith("audio/")) return "audio";
+  if (file.type.startsWith("image/")) return "image";
+  if (file.type === "application/pdf") return "pdf";
+
+  return null;
+}
+
 export async function createCreative(formData: FormData) {
   const context = await requireUser();
 
@@ -23,13 +32,17 @@ export async function createCreative(formData: FormData) {
   const title = getString(formData, "title") || "Untitled creative";
   const description = getString(formData, "description") || null;
   const rawText = getString(formData, "raw_text") || null;
-  const sourceType = (getString(formData, "source_type") || "text") as SourceType;
+  const submittedSourceType = (getString(formData, "source_type") || "text") as SourceType;
   const language = getString(formData, "language") || null;
   const file = formData.get("file");
   let filePath: string | null = null;
   let fileType: string | null = null;
+  let signedAnalysisFileUrl: string | null = null;
+  let sourceType = submittedSourceType;
 
   if (file instanceof File && file.size > 0) {
+    sourceType = sourceTypeFromFile(file) ?? submittedSourceType;
+
     const path = `${context.profile.organization_id}/${context.user.id}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
     const { error: uploadError } = await context.supabase.storage
       .from(storageBucket)
@@ -44,6 +57,14 @@ export async function createCreative(formData: FormData) {
 
     filePath = path;
     fileType = file.type || file.name.split(".").pop() || null;
+
+    if (sourceType === "video") {
+      const { data: signedUrlData } = await context.supabase.storage
+        .from(storageBucket)
+        .createSignedUrl(path, 60 * 15);
+
+      signedAnalysisFileUrl = signedUrlData?.signedUrl ?? null;
+    }
   }
 
   const { data: creative, error: creativeError } = await context.supabase
@@ -74,6 +95,7 @@ export async function createCreative(formData: FormData) {
       rawText,
       sourceType,
       hasFile: Boolean(filePath),
+      filePath: sourceType === "video" ? signedAnalysisFileUrl : filePath,
       organizationId: context.profile.organization_id,
     },
   });
