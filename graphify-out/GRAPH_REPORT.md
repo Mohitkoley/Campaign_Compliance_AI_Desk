@@ -1,7 +1,7 @@
-# Graph Report - .graphify-corpus  (2026-06-11)
+# Graph Report - .graphify-corpus  (2026-08-06)
 
 ## Corpus Check
-- 2 files · ~58 words
+- 2 files · ~80 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
