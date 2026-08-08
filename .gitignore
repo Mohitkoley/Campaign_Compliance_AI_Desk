@@ -59,3 +59,7 @@ next-env.d.ts
 .tmp
 .npm-cache
 .npm-logs
+
+
+.graphify_python
+.graphify_root
