@@ -73,8 +73,11 @@ export async function requireUser(): Promise<AuthenticatedContext> {
     redirect("/login");
   }
 
+  // Never send a profile-less user to a page that itself calls requireUser:
+  // /settings did exactly that, so the redirect bounced forever and every
+  // page in the app rendered blank. /onboarding requires no profile.
   if (!context.profile) {
-    redirect("/settings");
+    redirect("/onboarding");
   }
 
   return context as AuthenticatedContext;

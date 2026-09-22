@@ -31,7 +31,7 @@ export async function getPlatformAdminState() {
   }
 
   if (!context.profile) {
-    redirect("/settings");
+    redirect("/onboarding");
   }
 
   const admin = createSupabaseAdminClient();
