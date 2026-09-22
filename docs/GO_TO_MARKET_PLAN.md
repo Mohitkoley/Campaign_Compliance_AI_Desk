@@ -1,7 +1,7 @@
 # Go-to-Market Execution Plan
 
 **Status:** active
-**Last updated:** 2026-09-22
+**Last updated:** 2026-09-22 (revised after a code audit of the three sales promises)
 **Sequence:** accuracy baseline → paid defence-led pilot → collection plumbing → year-round retainer → compounding assets
 
 ---
@@ -14,7 +14,7 @@ This plan is written to be executed by an AI coding agent working alongside a hu
 - **Sections marked `[HUMAN]`** are business operations, sales, legal, or data-sourcing work. These are written in detail because they cannot be inferred from the codebase: they need real-world judgement, external parties, or decisions only the founder can make.
 - **Sections marked `[HUMAN + AGENT]`** need a human to supply inputs or decisions, then the agent executes.
 
-An agent picking this up should read **Current state** and **Non-negotiable guardrails** first, then work the phases in order. Phase 3 runs in parallel with Phase 2.
+An agent picking this up should read **Current state**, **Audit: the three promises vs the code**, and **Non-negotiable guardrails** first, then work the phases in order. Phase 3 runs in parallel with Phase 2.
 
 ---
 
@@ -31,6 +31,22 @@ An agent picking this up should read **Current state** and **Non-negotiable guar
 | Paying customers | 0 |
 | Accuracy data on real creatives | None |
 | Revenue plumbing (quotas, metering, payments) | Not enforced / not built |
+| Complaint / takedown packet generator | **Not built** (see audit below) |
+| Assessment latency instrumentation | **Not built** (see audit below) |
+
+---
+
+## Audit: the three promises vs the code
+
+The positioning is **sell speed and evidence, not detection accuracy** — because detection quality varies and chain of custody does not. That is still the right positioning. But a code audit on 2026-09-22 found that only one of the three promised deliverables is actually implemented. **Do not pitch any of these until the corresponding Phase 0 item is done.**
+
+| Promise | Reality | Gap |
+|---|---|---|
+| **Preservation** — original file, hash, timestamp | **~70% real.** `src/app/evidence/forensics/actions.ts` computes SHA-256 from the uploaded bytes *before* upload, stores the file, and creates the `evidence_items` row *before* the assessment runs — so a failed assessment still leaves usable evidence. Audit log and vault record written on every check. | No tamper-evidence (`audit_logs` has no hash chain, so "immutable" is a convention not a property); no signed certificate export; no `observed_at` distinct from `created_at`, so you record when it reached you, not when it was seen on the platform. |
+| **Speed** — "flagged and assessed within the hour" | **Not measured at all.** No latency instrumentation anywhere in the codebase. No SLA clock, no queue, no time-to-assessment field. | The number has never been observed. Forensics also runs inline in a server action, so the request is held open while the model works — untested against real video under function timeouts. |
+| **Filing-ready packet** — platform report, ECI complaint, legal notice | **Not built.** The only packet builder is `src/lib/mcmc/packet.ts`, which certifies *your own* advertisements. What exists for fake media is three prose strings in `recommendedActions` telling the client to go prepare a report — not a generated document. | The entire deliverable. |
+
+**Consequence for sequencing:** the complaint packet is not a "feature" to be deferred until after the pilot — it is the thing the pilot sells. It moves into Phase 0 as a prerequisite.
 
 ---
 
@@ -39,16 +55,16 @@ An agent picking this up should read **Current state** and **Non-negotiable guar
 These constrain every phase. An agent must not "optimise" past them, and a human must not sell past them.
 
 1. **Never claim detection certainty.** The forensics module outputs indications, never verdicts. There is no "confirmed fake" state and there must never be one. Sales material must not say "we detect deepfakes."
-2. **Sell speed and evidence, not detection accuracy.** The promises that hold every time: flagged within the SLA window, preserved with hash and timestamp, packaged for filing. Detection quality varies; chain of custody does not.
+2. **Sell speed and evidence, not detection accuracy** — but only promise what is instrumented. Detection quality varies; chain of custody does not. **Promise nothing from the audit table above until its Phase 0 item ships.** A pitch built on an unbuilt deliverable breaks in the first client meeting, which is the exact failure this positioning exists to avoid.
 3. **Defend the client, never profile critics.** Monitoring is scoped to media depicting the client's candidate, impersonating the client's registered handles, or matching known-fake assets. Do not build per-person profiles of individuals who criticise the client. This is a market-size decision as much as an ethical one: a defence tool sells to candidates, officeholders, media houses and fact-checkers; a surveillance tool sells to one side and dies with them.
 4. **Human review is always required before action.** No output of this system is legal approval, and no output justifies a public accusation on its own.
 5. **Legal review before any scraping or new personal-data processing.** DPDP obligations and platform terms of service both apply and both change. Get written counsel sign-off before shipping any collection mechanism beyond user-submitted URLs and official APIs.
 
 ---
 
-## Phase 0 — Unblock production (2 days)
+## Phase 0 — Unblock production and build the deliverable (2 days + ~1 week)
 
-Everything downstream depends on this. Do it first.
+Everything downstream depends on this. Items 0.1–0.3 are two days. Items 0.4–0.6 close the gaps found in the audit above, and **0.4 must ship before the first sales meeting** because it is what the pilot sells.
 
 ### 0.1 Deploy the redirect-loop fix `[AGENT]`
 
@@ -88,6 +104,53 @@ Nothing has been run against real content. Before anyone sees a demo, put one re
 - A high-risk creative with an alert rule configured → did the alert actually arrive?
 
 Log each result in a scratch file. Anything that fails becomes an agent task.
+
+### 0.4 Complaint / takedown packet generator `[AGENT]` — blocks the pilot
+
+**This is the deliverable the defence product sells, and it does not exist.** `src/lib/mcmc/packet.ts` is the right template — same shape, different output — but it certifies your own ads and is not reusable as-is.
+
+**Goal:** from a `media_forensics_checks` row and its linked `evidence_items` row, generate a printable packet containing:
+
+- **Incident summary** — what the media is, where it was seen, when it was captured, who it depicts
+- **Evidence record** — file reference, SHA-256, capture timestamp, preservation chain, screenshot
+- **Assessment extract** — the observable signals and the confidence note, carried over *verbatim* with the indication language intact
+- **Platform impersonation / manipulated-media report** — the facts a platform report form asks for, in a form the client can transcribe or attach
+- **ECI complaint draft** — structured for the relevant authority, with the evidence record referenced
+- **Legal notice fact pack** — the facts a lawyer needs to draft from, explicitly *not* a drafted notice
+
+**Hard constraints (guardrails 1 and 4):**
+- Every document repeats that the assessment is an indication requiring human verification, never a finding of fact
+- No document asserts who created the media or their motive
+- No document is auto-sent anywhere. It is prepared for a human to review, sign and file.
+- Status tracking mirrors the MCMC packet: draft → ready → filed → acknowledged → resolved / rejected
+
+**Acceptance:** a forensics check with a possible or strong indication produces a printable packet carrying the hash, the capture time, the signals verbatim, and the indication caveat on every page; a check with no clear indication produces no packet and says why.
+
+### 0.5 Assessment latency instrumentation `[AGENT]`
+
+**You cannot put an SLA in a contract for something you have never measured.**
+
+**Goal:** record how long an assessment actually takes, end to end, and surface the distribution.
+
+**Acceptance:**
+- Submission time, assessment start and assessment completion recorded per forensics check and per creative analysis
+- Median and 95th percentile queryable per organization and per media type — video will be much slower than image and should be reported separately
+- The weekly report shows median turnaround, so the number is in front of the client every week
+- Timing survives a failed assessment (a timeout is a data point, not a gap)
+
+**Then `[HUMAN]`:** read the real numbers before writing any SLA into a contract. Promise the 95th percentile with headroom, not the median.
+
+### 0.6 Evidence integrity hardening `[AGENT]`
+
+Closes the preservation gaps. Needed before the word "immutable" appears in any sales material.
+
+**Goal:** make the evidence claim survive a lawyer reading it.
+
+**Acceptance:**
+- `observed_at` recorded separately from `created_at`, supplied by the person reporting — when the media was seen on the platform, not when it reached the desk
+- `audit_logs` entries chained by hash, so a missing or altered row is detectable
+- A signed, timestamped evidence certificate exportable as PDF, carrying the content hash, capture and observation times, and the preservation chain
+- Certificate export recorded in the audit log
 
 ---
 
@@ -202,10 +265,15 @@ Separate and smaller, but you must not let a client accuse anyone before you kno
 
 **One-pager.** Leads with the defence promise, carries the Phase 1 accuracy number, states the limitations plainly. The honesty is a differentiator — everyone else in this space overclaims.
 
+**Claim only what has shipped.** Check each claim against the audit table before it goes in writing:
+- *Preservation* — claimable once 0.6 ships. Until then say "preserved with a content hash and timestamp", not "immutable" or "tamper-proof".
+- *Speed* — claimable once 0.5 has produced real numbers. Until then give no turnaround figure at all, in writing or verbally.
+- *Filing-ready packet* — claimable once 0.4 ships. Until then it does not go on the one-pager.
+
 **Demo script — open with the fake clip, not the poster upload:**
 1. "Here is a manipulated clip of a candidate." Upload to forensics.
 2. Show the signals, the confidence note, the content hash, the preserved timestamp.
-3. Show the generated complaint packet — platform report plus ECI complaint.
+3. Show the generated complaint packet — platform report plus ECI complaint. **Requires Phase 0.4. Do not run this demo before it ships** — a mocked step 3 is the one thing that will lose you the account.
 4. *Then* pivot: "and the same desk checks your own creatives before you publish." Upload a vernacular poster, show the risk report and the ready-to-publish rewrite in the original language.
 5. Show the audit trail and the weekly manager summary.
 
@@ -233,7 +301,7 @@ Get these reviewed before signing anything:
 
 - **Scope:** monitoring of named handles and candidate names; evidence preservation; packet preparation. Explicitly *not* legal advice, *not* certification, *not* filing on the client's behalf.
 - **Explicit non-promise:** a clause stating the system produces indications requiring human verification, and that no output certifies authenticity or compliance. This protects you when detection is wrong — and it will sometimes be wrong.
-- **SLA:** a named turnaround for incident assessment (start conservative — 4 business hours beats a 1-hour promise you miss).
+- **SLA:** a named turnaround for incident assessment, **taken from the Phase 0.5 measurements, not guessed**. Start conservative — 4 business hours beats a 1-hour promise you miss. Do not sign an SLA before 0.5 has run.
 - **Data processing:** what you store, where, how long, deletion on termination. DPDP-aligned; get counsel on current rule status.
 - **Escalation and on-call:** what "urgent" means and what response it gets.
 - **Termination:** 30 days, data export on exit.
@@ -267,6 +335,8 @@ Nothing new should be built for the pilot unless the pilot demands it. Expect on
 - Whatever breaks under real use
 
 **Resist building features during the pilot.** The pilot's job is to tell you what to build next.
+
+**The one carve-out:** Phase 0.4, 0.5 and 0.6 are not "features" under this rule. They are the deliverable being sold, the number being promised, and the claim being made. They ship before the pilot, not during it.
 
 ---
 
@@ -398,4 +468,5 @@ Re-run the baseline each quarter and publish the number, including where it got 
 - **Do not scrape platforms** until counsel has signed off on DPDP and the relevant terms of service. Official APIs plus your WhatsApp intake cover more of the real threat surface anyway — field workers forwarding a fake from a district group beat any crawler for hyper-local vernacular content, which is exactly where election misinformation lives.
 - **Do not run a free pilot.**
 - **Do not sell into a language whose Phase 1 false-negative rate you have not measured.**
+- **Do not promise a deliverable from the audit table before its Phase 0 item ships.** This is how a good positioning turns into a broken promise in month two.
 - **Do not let the monitoring product drift into profiling critics.** See guardrail 3.
