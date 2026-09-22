@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FileText } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
@@ -27,8 +28,14 @@ export default async function NewCreativePage() {
         </h1>
         <p className="mt-3 max-w-2xl text-sm md:text-base text-muted-foreground">
           Upload or paste content for AI-assisted compliance risk detection.
-          The mock analyzer stores a structured report for human review.
+          The analyzer stores a structured report for human review.
         </p>
+        <Link
+          href="/creatives/bulk"
+          className="mt-4 inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-surface-strong"
+        >
+          Upload a batch instead
+        </Link>
 
         <form
           action={createCreative}
