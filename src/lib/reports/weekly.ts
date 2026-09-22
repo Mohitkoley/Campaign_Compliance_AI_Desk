@@ -3,6 +3,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { languageName } from "@/lib/ai/languages";
+import { summariseTimings, type TimingSummary } from "@/lib/telemetry/timing";
+import { getUsageSummary, type UsageSummary } from "@/lib/usage/meter";
 import type { RiskLevel } from "@/lib/types";
 import { titleCase } from "@/lib/utils";
 
@@ -31,11 +33,16 @@ export type WeeklyMetrics = {
   top_categories: Array<{ category: string; count: number }>;
   forensics_checks: number;
   packets_prepared: number;
+  complaint_packets: number;
+  /** Assessment latency, which is what an SLA can actually be written against. */
+  assessment_timing: TimingSummary;
+  reviewer_overrides: number;
 };
 
 export type WeeklyDigest = {
   period_start: string;
   period_end: string;
+  usage: UsageSummary;
   metrics: WeeklyMetrics;
   highlights: string[];
   summary: string;
@@ -52,6 +59,8 @@ type CreativeRow = {
 
 type AnalysisRow = {
   creative_id: string;
+  assessment_duration_ms: number | null;
+  assessment_outcome: string | null;
   risk_level: RiskLevel;
   risk_categories: string[] | null;
   ai_label_required: boolean;
@@ -122,8 +131,16 @@ export async function buildWeeklyDigest({
   const startIso = start.toISOString();
   const endIso = end.toISOString();
 
-  const [creativesResult, analysesResult, reviewsResult, forensicsResult, packetsResult] =
-    await Promise.all([
+  const [
+    creativesResult,
+    analysesResult,
+    reviewsResult,
+    forensicsResult,
+    packetsResult,
+    complaintsResult,
+    overridesResult,
+    usage,
+  ] = await Promise.all([
       supabase
         .from("creatives")
         .select("id, created_at, status, intake_channel, detected_language, language")
@@ -133,7 +150,7 @@ export async function buildWeeklyDigest({
       supabase
         .from("analysis_results")
         .select(
-          "creative_id, risk_level, risk_categories, ai_label_required, mcmc_review_likely_required, human_review_required, created_at",
+          "creative_id, risk_level, risk_categories, ai_label_required, mcmc_review_likely_required, human_review_required, created_at, assessment_duration_ms, assessment_outcome",
         )
         .eq("organization_id", organizationId)
         .gte("created_at", startIso)
@@ -156,6 +173,19 @@ export async function buildWeeklyDigest({
         .eq("organization_id", organizationId)
         .gte("created_at", startIso)
         .lte("created_at", endIso),
+      supabase
+        .from("complaint_packets")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", organizationId)
+        .gte("created_at", startIso)
+        .lte("created_at", endIso),
+      supabase
+        .from("reviewer_overrides")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", organizationId)
+        .gte("created_at", startIso)
+        .lte("created_at", endIso),
+      getUsageSummary({ supabase, organizationId }),
     ]);
 
   const creatives = (creativesResult.data ?? []) as CreativeRow[];
@@ -223,11 +253,15 @@ export async function buildWeeklyDigest({
       .map(([category, count]) => ({ category, count })),
     forensics_checks: forensicsResult.count ?? 0,
     packets_prepared: packetsResult.count ?? 0,
+    complaint_packets: complaintsResult.count ?? 0,
+    assessment_timing: summariseTimings(latestAnalyses),
+    reviewer_overrides: overridesResult.count ?? 0,
   };
 
   return {
     period_start: periodStart,
     period_end: periodEnd,
+    usage,
     metrics,
     highlights: buildHighlights(metrics),
     summary: buildSummary(metrics, periodStart, periodEnd),
@@ -279,6 +313,30 @@ function buildHighlights(metrics: WeeklyMetrics): string[] {
     );
   }
 
+  if (metrics.assessment_timing.count > 0) {
+    // The 95th percentile is what an SLA should be written against; half of
+    // everything is slower than the median by definition.
+    highlights.push(
+      `Assessment turnaround: median ${formatMinutes(metrics.assessment_timing.median_ms! / 60000)}, 95th percentile ${formatMinutes(metrics.assessment_timing.p95_ms! / 60000)}.`,
+    );
+  }
+
+  if (metrics.assessment_timing.failure_rate > 0) {
+    highlights.push(
+      `${Math.round(metrics.assessment_timing.failure_rate * 100)}% of assessments failed and fell back to a stored record without analysis.`,
+    );
+  }
+
+  if (metrics.reviewer_overrides > 0) {
+    highlights.push(
+      `Reviewers corrected the assessment ${metrics.reviewer_overrides} time(s). Each correction is kept as evaluation data.`,
+    );
+  }
+
+  if (metrics.complaint_packets > 0) {
+    highlights.push(`${metrics.complaint_packets} complaint packet(s) prepared for filing.`);
+  }
+
   const topCategory = metrics.top_categories[0];
   if (topCategory) {
     highlights.push(
@@ -318,6 +376,11 @@ export function digestPlainText(digest: WeeklyDigest) {
     `Compliance desk summary: ${digest.period_start} to ${digest.period_end}`,
     "",
     ...digest.highlights.map((highlight) => `• ${highlight}`),
+    "",
+    "Metered usage this billing period:",
+    `  Creatives analyzed: ${digest.usage.creatives_analyzed}`,
+    `  Forensics checks: ${digest.usage.forensics_checks}`,
+    `  Packets generated: ${digest.usage.packets_generated}`,
     "",
     "Breakdown by intake channel:",
     ...Object.entries(digest.metrics.by_channel).map(

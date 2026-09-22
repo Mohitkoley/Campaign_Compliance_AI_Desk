@@ -2,7 +2,9 @@ import { AppShell } from "@/components/app-shell";
 import { PrintButton } from "@/components/print-button";
 import { SetupNotice } from "@/components/setup-notice";
 import { requireUser } from "@/lib/auth";
+import { formatBytes } from "@/lib/usage/meter";
 import { buildWeeklyDigest, formatMinutes, saveWeeklyDigest } from "@/lib/reports/weekly";
+import { formatDuration } from "@/lib/telemetry/timing";
 import { titleCase } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -61,11 +63,51 @@ export default async function ReportsPage() {
           />
         </section>
 
+        <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
+          <h2 className="text-base md:text-lg font-semibold">Assessment turnaround</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            How long the desk took to assess a submission. Write an SLA against
+            the 95th percentile with headroom, never the median — half of
+            everything is slower than the median by definition.
+          </p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-4">
+            <Stat label="Assessments" value={metrics.assessment_timing.count} />
+            <Stat
+              label="Median"
+              value={formatDuration(metrics.assessment_timing.median_ms)}
+            />
+            <Stat
+              label="95th percentile"
+              value={formatDuration(metrics.assessment_timing.p95_ms)}
+            />
+            <Stat
+              label="Failed"
+              value={`${Math.round(metrics.assessment_timing.failure_rate * 100)}%`}
+              emphasis={metrics.assessment_timing.failure_rate > 0}
+            />
+          </div>
+        </section>
+
+        <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
+          <h2 className="text-base md:text-lg font-semibold">
+            Metered usage · {digest.usage.billing_period}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Recorded for costing. No limit is enforced against these counts.
+          </p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-4">
+            <Stat label="Creatives" value={digest.usage.creatives_analyzed} />
+            <Stat label="Forensics checks" value={digest.usage.forensics_checks} />
+            <Stat label="Packets" value={digest.usage.packets_generated} />
+            <Stat label="Storage" value={formatBytes(digest.usage.storage_bytes)} />
+          </div>
+        </section>
+
         <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Human review flagged" value={metrics.human_review_required} />
           <Stat label="AI label flagged" value={metrics.ai_label_flagged} />
           <Stat label="MCMC flagged" value={metrics.mcmc_flagged} />
-          <Stat label="Packets prepared" value={metrics.packets_prepared} />
+          <Stat label="Reviewer corrections" value={metrics.reviewer_overrides} />
         </section>
 
         <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">

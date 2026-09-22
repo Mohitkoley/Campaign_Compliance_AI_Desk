@@ -5,7 +5,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { analyzeCreative } from "@/lib/ai/analyzer";
 import { resolveLanguage } from "@/lib/ai/languages";
 import { storageBucket } from "@/lib/env";
+import { appendAuditEntry, hashContent } from "@/lib/evidence/integrity";
 import { dispatchNotifications } from "@/lib/notifications/dispatch";
+import { startTiming } from "@/lib/telemetry/timing";
+import { recordUsage, type UsageEvent } from "@/lib/usage/meter";
 import { formatRiskCard, reportUrlFor } from "@/lib/creatives/risk-card";
 import type { AnalysisReport, IntakeChannel, SourceType } from "@/lib/types";
 import { safeFileName } from "@/lib/utils";
@@ -76,7 +79,13 @@ export async function ingestCreative(
 ): Promise<IngestCreativeResult> {
   const { supabase, organizationId, userId } = input;
 
+  // The clock starts at submission, not at the model call: the client
+  // experiences upload, extraction and analysis as one wait.
+  const timing = startTiming();
+
   let filePath: string | null = null;
+  let contentHash: string | null = null;
+  let fileBytes = 0;
   let fileType: string | null = null;
   let signedAnalysisUrl: string | null = null;
   let sourceType = input.sourceType;
@@ -85,10 +94,19 @@ export async function ingestCreative(
     sourceType =
       sourceTypeFromMimeType(input.file.contentType, input.file.name) ?? input.sourceType;
 
+    // Hash before upload so the recorded hash is of exactly what was
+    // submitted, independent of anything storage does to it afterwards.
+    const bytes =
+      input.file.body instanceof Blob
+        ? await input.file.body.arrayBuffer()
+        : input.file.body;
+    contentHash = hashContent(bytes);
+    fileBytes = bytes instanceof ArrayBuffer ? bytes.byteLength : bytes.length;
+
     const path = `${organizationId}/${userId}/${crypto.randomUUID()}-${safeFileName(input.file.name)}`;
     const { error: uploadError } = await supabase.storage
       .from(storageBucket)
-      .upload(path, input.file.body, {
+      .upload(path, bytes, {
         contentType: input.file.contentType || "application/octet-stream",
         upsert: false,
       });
@@ -125,6 +143,7 @@ export async function ingestCreative(
       language: declaredLanguage,
       intake_channel: input.intakeChannel,
       batch_id: input.batchId ?? null,
+      content_hash: contentHash,
       status: "ai_analysis_complete",
     })
     .select("id")
@@ -148,6 +167,12 @@ export async function ingestCreative(
   });
 
   const { report, extraction, detectedLanguage } = analysis;
+
+  // "fallback" is a distinct outcome from "completed": the mock analyzer
+  // returning quickly must not look like a fast real assessment.
+  const assessmentTiming = timing.finish(
+    report.analyzer_mode === "mock" ? "fallback" : "completed",
+  );
 
   // Write extraction results back so vernacular content is searchable and the
   // MCMC packet can reuse the transcript without a second model call.
@@ -180,6 +205,7 @@ export async function ingestCreative(
       report,
       model_name: analysis.modelName,
       prompt_version: analysis.promptVersion,
+      ...assessmentTiming,
     })
     .select("id")
     .single();
@@ -202,20 +228,25 @@ export async function ingestCreative(
     );
   }
 
-  await supabase.from("audit_logs").insert({
-    organization_id: organizationId,
-    actor_id: userId,
-    actor_name: input.actorName ?? null,
-    actor_role: input.actorRole ?? null,
-    action: "creative.created_and_analyzed",
-    entity_type: "creative",
-    entity_id: creative.id,
-    metadata: {
-      source_type: sourceType,
-      analyzer_mode: report.analyzer_mode,
-      retrieved_context_count: analysis.retrievedContext.length,
-      intake_channel: input.intakeChannel,
-      detected_language: report.detected_language ?? detectedLanguage,
+  await appendAuditEntry({
+    supabase,
+    entry: {
+      organization_id: organizationId,
+      actor_id: userId,
+      actor_name: input.actorName ?? null,
+      actor_role: input.actorRole ?? null,
+      action: "creative.created_and_analyzed",
+      entity_type: "creative",
+      entity_id: creative.id,
+      metadata: {
+        source_type: sourceType,
+        analyzer_mode: report.analyzer_mode,
+        retrieved_context_count: analysis.retrievedContext.length,
+        intake_channel: input.intakeChannel,
+        detected_language: report.detected_language ?? detectedLanguage,
+        content_hash: contentHash,
+        assessment_duration_ms: assessmentTiming.assessment_duration_ms,
+      },
     },
   });
 
@@ -229,6 +260,50 @@ export async function ingestCreative(
     summary: report.final_recommendation,
     file_path: filePath,
   });
+
+  // Metering, like alerting, never fails the work it describes.
+  const usageEvents: UsageEvent[] = [
+    {
+      eventType: "creative_analyzed",
+      entityType: "creative",
+      entityId: creative.id,
+      intakeChannel: input.intakeChannel,
+      sourceType,
+      modelName: analysis.modelName,
+      metadata: {
+        analyzer_mode: report.analyzer_mode,
+        assessment_duration_ms: assessmentTiming.assessment_duration_ms,
+      },
+    },
+  ];
+
+  if (fileBytes > 0) {
+    usageEvents.push({
+      eventType: "storage_bytes",
+      quantity: fileBytes,
+      unit: "bytes",
+      entityType: "creative",
+      entityId: creative.id,
+      sourceType,
+    });
+  }
+
+  // Video is the real cost of goods, since multimodal analysis bills by
+  // duration. Duration is not extracted yet, so this records the fact of a
+  // video rather than guessing a length — a wrong number is worse than none.
+  if (sourceType === "video") {
+    usageEvents.push({
+      eventType: "video_minutes",
+      quantity: 0,
+      unit: "minutes",
+      entityType: "creative",
+      entityId: creative.id,
+      sourceType,
+      metadata: { duration_unknown: true, bytes: fileBytes },
+    });
+  }
+
+  await recordUsage({ supabase, organizationId, userId, events: usageEvents });
 
   // Alerting is best effort: a notification outage must not fail an analysis
   // that is already recorded.

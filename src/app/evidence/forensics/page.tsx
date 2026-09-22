@@ -7,6 +7,7 @@ import { SetupNotice } from "@/components/setup-notice";
 import { requireUser } from "@/lib/auth";
 import type { ForensicSignal } from "@/lib/ai/forensics";
 import { formatDate, titleCase } from "@/lib/utils";
+import { issueCertificate } from "../certificates/actions";
 import { addOfficialHandle, removeOfficialHandle, runForensicsCheck } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -110,6 +111,18 @@ export default async function ForensicsPage() {
                   placeholder="Candidate name"
                   className="w-full rounded-md border border-border bg-background px-3 py-2"
                 />
+              </Field>
+              <Field label="When it was seen">
+                <input
+                  name="observed_at"
+                  type="datetime-local"
+                  className="w-full rounded-md border border-border bg-background px-3 py-2"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  When the post was observed on the platform, which is not the
+                  same as when it reached this desk. The evidence record keeps
+                  both.
+                </p>
               </Field>
               <Field label="Where it was seen">
                 <input
@@ -250,10 +263,10 @@ export default async function ForensicsPage() {
           <div className="flex items-center justify-between border-b border-border px-4 md:px-5 py-4">
             <h2 className="text-sm md:text-base font-semibold">Assessments</h2>
             <Link
-              href="/evidence"
+              href="/evidence/complaints"
               className="text-sm font-medium text-muted-foreground hover:text-foreground"
             >
-              Evidence desk
+              Complaint packets
             </Link>
           </div>
           <div className="divide-y divide-border">
@@ -345,9 +358,20 @@ export default async function ForensicsPage() {
                     ) : null}
 
                     {check.content_hash ? (
-                      <p className="mt-4 break-all text-xs text-muted-foreground">
-                        SHA-256 {check.content_hash}
-                      </p>
+                      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="break-all text-xs text-muted-foreground">
+                          SHA-256 {check.content_hash}
+                        </p>
+                        <form action={issueCertificate} className="no-print shrink-0">
+                          <input type="hidden" name="forensics_check_id" value={check.id} />
+                          <SubmitButton
+                            pendingLabel="Issuing..."
+                            className="rounded-md border border-border px-3 py-1.5 text-xs font-medium"
+                          >
+                            Issue evidence certificate
+                          </SubmitButton>
+                        </form>
+                      </div>
                     ) : null}
                   </article>
                 );

@@ -49,12 +49,20 @@ export default async function EvidencePage() {
             The desk records potential manipulation and routes it for
             verification.
           </p>
-          <Link
-            href="/evidence/forensics"
-            className="mt-4 inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-surface-strong"
-          >
-            Check suspected fake or impersonating media
-          </Link>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link
+              href="/evidence/forensics"
+              className="inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-surface-strong"
+            >
+              Check suspected fake or impersonating media
+            </Link>
+            <Link
+              href="/evidence/complaints"
+              className="inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-surface-strong"
+            >
+              Complaint packets
+            </Link>
+          </div>
 
           <form
             action={createEvidenceItem}

@@ -8,6 +8,7 @@ import { RiskBadge, StatusBadge } from "@/components/badge";
 import { SubmitButton } from "@/components/form-controls";
 import { SetupNotice } from "@/components/setup-notice";
 import { languageName, languageNativeName } from "@/lib/ai/languages";
+import { approvedRiskCategories } from "@/lib/ai/schemas";
 import { storageBucket } from "@/lib/env";
 import { requireUser } from "@/lib/auth";
 import type { AnalysisReport, Creative, RiskLevel } from "@/lib/types";
@@ -461,6 +462,120 @@ export default async function CreativeReportPage({
                 placeholder="Record review reasoning, evidence checked, or revision instructions."
               />
             </label>
+
+            {analysis ? (
+              <fieldset className="md:col-span-2 rounded-md border border-border bg-background p-4">
+                <legend className="px-1 text-sm font-medium">
+                  Correct the assessment
+                </legend>
+                <p className="text-xs text-muted-foreground">
+                  Only fill in what you would change. A field left blank records
+                  no view and is not counted as agreement.
+                </p>
+
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="text-sm font-medium">
+                      Risk level{" "}
+                      <span className="text-muted-foreground">
+                        (model said {analysis.risk_level})
+                      </span>
+                    </span>
+                    <select
+                      name="corrected_risk_level"
+                      defaultValue=""
+                      className="mt-2 w-full rounded-md border border-border bg-surface px-3 py-2"
+                    >
+                      <option value="">No change</option>
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                    </select>
+                  </label>
+
+                  <label className="block">
+                    <span className="text-sm font-medium">
+                      AI label required{" "}
+                      <span className="text-muted-foreground">
+                        (model said {analysis.ai_label_required ? "yes" : "no"})
+                      </span>
+                    </span>
+                    <select
+                      name="corrected_ai_label_required"
+                      defaultValue=""
+                      className="mt-2 w-full rounded-md border border-border bg-surface px-3 py-2"
+                    >
+                      <option value="">No change</option>
+                      <option value="yes">Yes</option>
+                      <option value="no">No</option>
+                    </select>
+                  </label>
+
+                  <label className="block">
+                    <span className="text-sm font-medium">
+                      MCMC review likely{" "}
+                      <span className="text-muted-foreground">
+                        (model said{" "}
+                        {analysis.mcmc_review_likely_required ? "yes" : "no"})
+                      </span>
+                    </span>
+                    <select
+                      name="corrected_mcmc_required"
+                      defaultValue=""
+                      className="mt-2 w-full rounded-md border border-border bg-surface px-3 py-2"
+                    >
+                      <option value="">No change</option>
+                      <option value="yes">Yes</option>
+                      <option value="no">No</option>
+                    </select>
+                  </label>
+
+                  <label className="block">
+                    <span className="text-sm font-medium">Why</span>
+                    <input
+                      name="correction_rationale"
+                      placeholder="One line, for the record"
+                      className="mt-2 w-full rounded-md border border-border bg-surface px-3 py-2"
+                    />
+                  </label>
+                </div>
+
+                <div className="mt-4">
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    <input
+                      type="checkbox"
+                      name="categories_reviewed"
+                      value="yes"
+                      className="h-4 w-4"
+                    />
+                    I reviewed the flags below and the ticked set is correct
+                  </label>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Leave unticked to record no view on the flags. Ticking with
+                    nothing selected records that none apply.
+                  </p>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {approvedRiskCategories
+                      .filter((category) => category !== "safe")
+                      .map((category) => (
+                        <label
+                          key={category}
+                          className="flex items-start gap-2 text-sm"
+                        >
+                          <input
+                            type="checkbox"
+                            name="corrected_risk_categories"
+                            value={category}
+                            defaultChecked={analysis.risk_categories.includes(category)}
+                            className="mt-1 h-4 w-4"
+                          />
+                          <span>{titleCase(category)}</span>
+                        </label>
+                      ))}
+                  </div>
+                </div>
+              </fieldset>
+            ) : null}
             <div className="md:col-span-2">
               <SubmitButton
                 pendingLabel="Saving..."
