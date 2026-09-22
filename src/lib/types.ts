@@ -69,6 +69,10 @@ export type AnalysisReport = {
   safe_rewrite_suggestions: string[];
   human_review_required: boolean;
   final_recommendation: string;
+  /** ISO 639-1 code of the language the creative is written or spoken in. */
+  detected_language?: string;
+  /** Rewrite suggestions in the creative's original language and script. */
+  original_language_rewrites?: string[];
   retrieved_context?: RetrievedContextSummary[];
   analyzer_mode?: "mock" | "openai" | "gemini-video";
 };
@@ -141,7 +145,16 @@ export type Creative = {
   raw_text: string | null;
   source_type: SourceType;
   language: string | null;
+  detected_language: string | null;
+  language_confidence: number | null;
+  extracted_text: string | null;
+  transcript: string | null;
+  english_gloss: string | null;
+  intake_channel: IntakeChannel;
+  batch_id: string | null;
   status: CreativeStatus;
   created_at: string;
   updated_at: string;
 };
+
+export type IntakeChannel = "web" | "whatsapp" | "bulk" | "api";

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { AppShell } from "@/components/app-shell";
 import { StatusBadge } from "@/components/badge";
 import { SubmitButton } from "@/components/form-controls";
@@ -56,6 +58,12 @@ export default async function McmcPage() {
           <h1 className="mt-2 text-2xl md:text-3xl font-semibold tracking-tight">
             Track pre-certification
           </h1>
+          <Link
+            href="/mcmc/packets"
+            className="mt-4 inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-surface-strong"
+          >
+            Build a submission packet
+          </Link>
           <form
             action={createMcmcItem}
             className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-5"

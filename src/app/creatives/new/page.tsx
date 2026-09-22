@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { FileText } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { FileUploadField, SubmitButton } from "@/components/form-controls";
 import { SetupNotice } from "@/components/setup-notice";
+import { supportedLanguages } from "@/lib/ai/languages";
 import { requireUser } from "@/lib/auth";
 import { createCreative } from "./actions";
 
@@ -26,8 +28,14 @@ export default async function NewCreativePage() {
         </h1>
         <p className="mt-3 max-w-2xl text-sm md:text-base text-muted-foreground">
           Upload or paste content for AI-assisted compliance risk detection.
-          The mock analyzer stores a structured report for human review.
+          The analyzer stores a structured report for human review.
         </p>
+        <Link
+          href="/creatives/bulk"
+          className="mt-4 inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-surface-strong"
+        >
+          Upload a batch instead
+        </Link>
 
         <form
           action={createCreative}
@@ -57,11 +65,24 @@ export default async function NewCreativePage() {
               </select>
             </Field>
             <Field label="Language">
-              <input
+              <select
                 name="language"
-                placeholder="English, Hindi, Bengali..."
+                defaultValue=""
                 className="w-full rounded-md border border-border bg-background px-3 py-2"
-              />
+              >
+                <option value="">Detect automatically</option>
+                {supportedLanguages.map((language) => (
+                  <option key={language.code} value={language.code}>
+                    {language.code === "other"
+                      ? language.name
+                      : `${language.name} / ${language.nativeName}`}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Text inside images and speech in audio or video is read in the original
+                language and script.
+              </p>
             </Field>
             <Field label="Description">
               <input

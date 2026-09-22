@@ -35,6 +35,8 @@ export const analysisReportSchema = z.object({
   safe_rewrite_suggestions: z.array(z.string()),
   human_review_required: z.boolean(),
   final_recommendation: z.string(),
+  detected_language: z.string().optional(),
+  original_language_rewrites: z.array(z.string()).optional(),
 });
 
 export const analysisJsonSchema = {
@@ -74,6 +76,8 @@ export const analysisJsonSchema = {
     safe_rewrite_suggestions: { type: "array", items: { type: "string" } },
     human_review_required: { type: "boolean" },
     final_recommendation: { type: "string" },
+    detected_language: { type: "string" },
+    original_language_rewrites: { type: "array", items: { type: "string" } },
   },
   required: [
     "risk_level",
@@ -84,6 +88,8 @@ export const analysisJsonSchema = {
     "safe_rewrite_suggestions",
     "human_review_required",
     "final_recommendation",
+    "detected_language",
+    "original_language_rewrites",
   ],
 } as const;
 
@@ -103,6 +109,8 @@ export const defaultComplianceAnalysis: ComplianceAnalysis = {
   human_review_required: false,
   final_recommendation:
     "AI-assisted risk review completed. No immediate compliance concerns identified.",
+  detected_language: "en",
+  original_language_rewrites: [],
 };
 
 // Category normalization mapping for legacy/variant category names

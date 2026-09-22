@@ -7,6 +7,7 @@ import { PrintButton } from "@/components/print-button";
 import { RiskBadge, StatusBadge } from "@/components/badge";
 import { SubmitButton } from "@/components/form-controls";
 import { SetupNotice } from "@/components/setup-notice";
+import { languageName, languageNativeName } from "@/lib/ai/languages";
 import { storageBucket } from "@/lib/env";
 import { requireUser } from "@/lib/auth";
 import type { AnalysisReport, Creative, RiskLevel } from "@/lib/types";
@@ -121,6 +122,11 @@ export default async function CreativeReportPage({
   const creative = creativeResult.data as Creative;
   const analysis = analysisResult.data as AnalysisRow | null;
   const reviews = (reviewsResult.data ?? []) as HumanReview[];
+  const reportLanguage =
+    analysis?.report?.detected_language ?? creative.detected_language ?? creative.language ?? null;
+  const originalLanguageRewrites = (analysis?.report?.original_language_rewrites ?? []).filter(
+    (suggestion) => suggestion.trim().length > 0,
+  );
   const contextLinksResult = analysis
     ? await context.supabase
         .from("analysis_context_links")
@@ -181,6 +187,10 @@ export default async function CreativeReportPage({
               <p className="mt-2 text-sm text-muted-foreground">
                 Created {formatDate(creative.created_at)} · Source{" "}
                 {creative.source_type}
+                {reportLanguage ? ` · Language ${languageName(reportLanguage)}` : ""}
+                {creative.intake_channel && creative.intake_channel !== "web"
+                  ? ` · via ${titleCase(creative.intake_channel)}`
+                  : ""}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -196,12 +206,50 @@ export default async function CreativeReportPage({
           </div>
         </header>
 
+        {creative.extracted_text || creative.transcript ? (
+          <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
+            <h2 className="text-base md:text-lg font-semibold">
+              Extracted content
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Read from the uploaded media in its original script
+              {reportLanguage ? ` (${languageNativeName(reportLanguage)})` : ""}. The
+              review is based on this text.
+            </p>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              {creative.extracted_text ? (
+                <ExtractedBlock label="On-screen text" value={creative.extracted_text} />
+              ) : null}
+              {creative.transcript ? (
+                <ExtractedBlock label="Spoken transcript" value={creative.transcript} />
+              ) : null}
+              {creative.english_gloss ? (
+                <ExtractedBlock
+                  label="English gloss"
+                  value={creative.english_gloss}
+                  className="md:col-span-2"
+                />
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
         {analysis ? (
           <div className="mt-6 grid gap-6">
             <section className="grid gap-4 md:grid-cols-3">
               <Flag
                 label="AI label required"
                 value={analysis.ai_label_required ? "Likely" : "Not flagged"}
+                action={
+                  analysis.ai_label_required ? (
+                    <Link
+                      href={`/creatives/${creative.id}/label`}
+                      className="no-print mt-3 inline-flex rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-strong"
+                    >
+                      Apply a compliant label
+                    </Link>
+                  ) : null
+                }
               />
               <Flag
                 label="MCMC review"
@@ -288,6 +336,23 @@ export default async function CreativeReportPage({
                     </li>
                   ))}
                 </ul>
+                {originalLanguageRewrites.length > 0 ? (
+                  <div className="mt-5 border-t border-border pt-4">
+                    <h3 className="text-sm font-semibold">
+                      Ready to publish in {languageNativeName(reportLanguage)}
+                    </h3>
+                    <ul className="mt-3 space-y-3 text-sm">
+                      {originalLanguageRewrites.map((suggestion) => (
+                        <li
+                          key={suggestion}
+                          className="rounded-md border border-border bg-background p-3 leading-6"
+                        >
+                          {suggestion}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
               </div>
 
               <div className="rounded-lg border border-border bg-surface p-4 md:p-6">
@@ -475,11 +540,41 @@ export default async function CreativeReportPage({
   );
 }
 
-function Flag({ label, value }: { label: string; value: string }) {
+function ExtractedBlock({
+  label,
+  value,
+  className,
+}: {
+  label: string;
+  value: string;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </p>
+      <p className="mt-2 whitespace-pre-wrap rounded-md border border-border bg-background p-3 text-sm leading-7">
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function Flag({
+  label,
+  value,
+  action,
+}: {
+  label: string;
+  value: string;
+  action?: React.ReactNode;
+}) {
   return (
     <div className="rounded-lg border border-border bg-surface p-4 md:p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-2 text-lg font-semibold">{titleCase(value)}</p>
+      {action}
     </div>
   );
 }
