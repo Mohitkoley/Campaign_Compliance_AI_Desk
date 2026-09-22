@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { AppShell } from "@/components/app-shell";
 import { SubmitButton } from "@/components/form-controls";
 import { SetupNotice } from "@/components/setup-notice";
@@ -49,6 +51,21 @@ export default async function SettingsPage() {
               Save profile
             </SubmitButton>
           </form>
+        </section>
+
+        <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
+          <h2 className="text-lg font-semibold">Intake and alerts</h2>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">
+            Register WhatsApp senders so the team can forward creatives from the
+            group they already work in, and choose who gets alerted when a
+            high-risk creative is flagged.
+          </p>
+          <Link
+            href="/settings/intake"
+            className="mt-4 inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-surface-strong"
+          >
+            Configure intake and alerts
+          </Link>
         </section>
 
         <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
