@@ -240,6 +240,16 @@ export default async function CreativeReportPage({
               <Flag
                 label="AI label required"
                 value={analysis.ai_label_required ? "Likely" : "Not flagged"}
+                action={
+                  analysis.ai_label_required ? (
+                    <Link
+                      href={`/creatives/${creative.id}/label`}
+                      className="no-print mt-3 inline-flex rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-strong"
+                    >
+                      Apply a compliant label
+                    </Link>
+                  ) : null
+                }
               />
               <Flag
                 label="MCMC review"
@@ -551,11 +561,20 @@ function ExtractedBlock({
   );
 }
 
-function Flag({ label, value }: { label: string; value: string }) {
+function Flag({
+  label,
+  value,
+  action,
+}: {
+  label: string;
+  value: string;
+  action?: React.ReactNode;
+}) {
   return (
     <div className="rounded-lg border border-border bg-surface p-4 md:p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-2 text-lg font-semibold">{titleCase(value)}</p>
+      {action}
     </div>
   );
 }
