@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { AppShell } from "@/components/app-shell";
 import { StatusBadge } from "@/components/badge";
 import { FileUploadField, SubmitButton } from "@/components/form-controls";
@@ -47,6 +49,12 @@ export default async function EvidencePage() {
             The desk records potential manipulation and routes it for
             verification.
           </p>
+          <Link
+            href="/evidence/forensics"
+            className="mt-4 inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-surface-strong"
+          >
+            Check suspected fake or impersonating media
+          </Link>
 
           <form
             action={createEvidenceItem}
