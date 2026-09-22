@@ -7,6 +7,7 @@ import { SetupNotice } from "@/components/setup-notice";
 import { requireUser } from "@/lib/auth";
 import type { ForensicSignal } from "@/lib/ai/forensics";
 import { formatDate, titleCase } from "@/lib/utils";
+import { issueCertificate } from "../certificates/actions";
 import { addOfficialHandle, removeOfficialHandle, runForensicsCheck } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -357,9 +358,20 @@ export default async function ForensicsPage() {
                     ) : null}
 
                     {check.content_hash ? (
-                      <p className="mt-4 break-all text-xs text-muted-foreground">
-                        SHA-256 {check.content_hash}
-                      </p>
+                      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="break-all text-xs text-muted-foreground">
+                          SHA-256 {check.content_hash}
+                        </p>
+                        <form action={issueCertificate} className="no-print shrink-0">
+                          <input type="hidden" name="forensics_check_id" value={check.id} />
+                          <SubmitButton
+                            pendingLabel="Issuing..."
+                            className="rounded-md border border-border px-3 py-1.5 text-xs font-medium"
+                          >
+                            Issue evidence certificate
+                          </SubmitButton>
+                        </form>
+                      </div>
                     ) : null}
                   </article>
                 );
