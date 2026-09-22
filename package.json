@@ -33,7 +33,8 @@
     "vercel:env:pull:development": "vercel env pull .env.development.local --environment=development --yes",
     "vercel:env:ls": "vercel env ls",
     "rag:ingest": "node scripts/rag-ingest.mjs",
-    "rag:evaluate": "node scripts/rag-evaluate.mjs"
+    "rag:evaluate": "node scripts/rag-evaluate.mjs",
+    "check:complaint-guardrails": "tsx scripts/check-complaint-guardrails.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

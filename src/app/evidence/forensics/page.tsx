@@ -262,10 +262,10 @@ export default async function ForensicsPage() {
           <div className="flex items-center justify-between border-b border-border px-4 md:px-5 py-4">
             <h2 className="text-sm md:text-base font-semibold">Assessments</h2>
             <Link
-              href="/evidence"
+              href="/evidence/complaints"
               className="text-sm font-medium text-muted-foreground hover:text-foreground"
             >
-              Evidence desk
+              Complaint packets
             </Link>
           </div>
           <div className="divide-y divide-border">
