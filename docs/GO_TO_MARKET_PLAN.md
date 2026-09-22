@@ -1,7 +1,7 @@
 # Go-to-Market Execution Plan
 
 **Status:** active
-**Last updated:** 2026-09-22 (revised after a code audit of the three sales promises)
+**Last updated:** 2026-09-22 (revised twice: after a code audit of the three sales promises, then after re-verifying the remaining factual claims)
 **Sequence:** accuracy baseline → paid defence-led pilot → collection plumbing → year-round retainer → compounding assets
 
 ---
@@ -16,18 +16,22 @@ This plan is written to be executed by an AI coding agent working alongside a hu
 
 An agent picking this up should read **Current state**, **Audit: the three promises vs the code**, and **Non-negotiable guardrails** first, then work the phases in order. Phase 3 runs in parallel with Phase 2.
 
+**Verify before you rely.** Every factual claim here — file paths, counts, deployment SHAs, what is and is not built — was true when checked on the date stamped above and is not self-updating. This document has already been wrong twice: it claimed a filing-ready packet existed when no such code was ever written, and it described features as "inert" that in fact degrade gracefully. Check the code before repeating a claim from this file to a customer.
+
 ---
 
 ## Current state (verified 2026-09-22)
+
+State drifts. Re-verify the rows below before acting on them — deployment SHAs, migration status and env vars have all changed at least once since this document was written.
 
 | Item | State |
 |---|---|
 | Features built | 8 (vernacular, WhatsApp intake, MCMC packets, alerts, forensics, bulk upload, AI-label fixer, weekly report) |
 | Production Supabase (`brainovatech` / `qyrhwrvllknglrxabcbk`) | Migration 0006 applied; 5/5 users have profiles |
 | Dev Supabase (`campaign-compliance-dev` / `lijlorazufnrezzgkrig`) | Migration 0006 applied; 19/19 profiles |
-| Production deployment | Running `main` @ `8d747d3` |
-| Redirect-loop fix `f2f8968` | **Not merged to `main`, not deployed** |
-| Production env vars for new features | **None set** |
+| Production deployment | Running `main` @ `992a828` |
+| Redirect-loop fix `f2f8968` | Merged via PR #2 — **Phase 0.1 is done** |
+| Production env vars for new features | **None set** (no `GEMINI_API_KEY`, `WHATSAPP_*`, `RESEND_*`, `CRON_SECRET`, `NEXT_PUBLIC_APP_URL`) |
 | Paying customers | 0 |
 | Accuracy data on real creatives | None |
 | Revenue plumbing (quotas, metering, payments) | Not enforced / not built |
@@ -42,7 +46,7 @@ The positioning is **sell speed and evidence, not detection accuracy** — becau
 
 | Promise | Reality | Gap |
 |---|---|---|
-| **Preservation** — original file, hash, timestamp | **~70% real.** `src/app/evidence/forensics/actions.ts` computes SHA-256 from the uploaded bytes *before* upload, stores the file, and creates the `evidence_items` row *before* the assessment runs — so a failed assessment still leaves usable evidence. Audit log and vault record written on every check. | No tamper-evidence (`audit_logs` has no hash chain, so "immutable" is a convention not a property); no signed certificate export; no `observed_at` distinct from `created_at`, so you record when it reached you, not when it was seen on the platform. |
+| **Preservation** — original file, hash, timestamp | **Substantially real.** `src/app/evidence/forensics/actions.ts` computes SHA-256 from the uploaded bytes *before* upload, stores the file, and creates the `evidence_items` row *before* the assessment runs — so a failed assessment still leaves usable evidence. Audit log and vault record written on every check. | No tamper-evidence (`audit_logs` has no hash chain, so "immutable" is a convention not a property); no signed certificate export; no `observed_at` distinct from `created_at`, so you record when it reached you, not when it was seen on the platform. |
 | **Speed** — "flagged and assessed within the hour" | **Not measured at all.** No latency instrumentation anywhere in the codebase. No SLA clock, no queue, no time-to-assessment field. | The number has never been observed. Forensics also runs inline in a server action, so the request is held open while the model works — untested against real video under function timeouts. |
 | **Filing-ready packet** — platform report, ECI complaint, legal notice | **Not built.** The only packet builder is `src/lib/mcmc/packet.ts`, which certifies *your own* advertisements. What exists for fake media is three prose strings in `recommendedActions` telling the client to go prepare a report — not a generated document. | The entire deliverable. |
 
@@ -64,17 +68,28 @@ These constrain every phase. An agent must not "optimise" past them, and a human
 
 ## Phase 0 — Unblock production and build the deliverable (2 days + ~1 week)
 
-Everything downstream depends on this. Items 0.1–0.3 are two days. Items 0.4–0.6 close the gaps found in the audit above, and **0.4 must ship before the first sales meeting** because it is what the pilot sells.
+Everything downstream depends on this. **0.1 is already done.** Items 0.2–0.3 are a day. Items 0.4–0.6 close the gaps found in the audit above, and **0.4 must ship before the first sales meeting** because it is what the pilot sells.
 
-### 0.1 Deploy the redirect-loop fix `[AGENT]`
+### 0.1 Deploy the redirect-loop fix `[AGENT]` — ✅ DONE
 
-Commit `f2f8968` on `claude/repo-business-opportunities-v36q0g` fixes an infinite redirect loop that renders the entire app blank for any signed-in user with no `profiles` row. It is not on `main`.
+Commit `f2f8968` fixed an infinite redirect loop that rendered the entire app blank for any signed-in user with no `profiles` row. Merged via PR #2; `main` is at `992a828`.
 
-**Acceptance:** `f2f8968` merged to `main`, production deployment green, a user with no profile row lands on `/onboarding` with a readable message instead of a blank page.
+**Remaining check `[HUMAN]`:** confirm on production that a profile-less account lands on `/onboarding` with a readable message rather than a blank page.
 
 ### 0.2 Set production environment variables `[HUMAN]`
 
-Five of the eight shipped features are inert without these. Set in Vercel → project `campaign-compliance-ai-desk` → Settings → Environment Variables → **Production** target.
+Set in Vercel → project `campaign-compliance-ai-desk` → Settings → Environment Variables → **Production** target.
+
+**What is actually affected** (an earlier draft of this plan said "five of eight features are inert" — that was too blunt; the real behaviour differs per feature):
+
+| Feature | Without the env vars |
+|---|---|
+| Vernacular extraction | **Produces nothing.** Falls back to the submitted text, so a vernacular poster is judged on its title. Extraction *is* the feature, so this one is effectively dead. |
+| WhatsApp intake | **Hard-blocked.** The webhook returns 503. |
+| Weekly digest email | **Hard-blocked.** The cron route refuses to run without `CRON_SECRET`. The `/reports` page itself works fine. |
+| Forensics | **Degrades, does not break.** The file, SHA-256 and evidence record are still written; the assessment records as `inconclusive` with analyzer_mode `unavailable`. Preservation survives; assessment does not. |
+| Alerts | **Partially working.** The webhook channel needs no env vars at all and works today. Email needs `RESEND_API_KEY` + `ALERT_EMAIL_FROM`; the WhatsApp channel needs the WhatsApp credentials. |
+| Bulk upload, MCMC packets, AI-label fixer | **Unaffected.** These work today. |
 
 | Variable | Unlocks | Where to get it |
 |---|---|---|
@@ -88,7 +103,7 @@ Five of the eight shipped features are inert without these. Set in Vercel → pr
 | `ALERT_EMAIL_FROM` | Email sender identity | A verified domain address on Resend |
 | `CRON_SECRET` | Weekly digest route | Any random string; the route refuses to run without it |
 
-**Priority order:** `GEMINI_API_KEY` first — one key activates the two highest-value features.
+**Priority order:** `GEMINI_API_KEY` first — one key revives vernacular extraction outright and restores assessment to forensics.
 
 **Acceptance:** redeploy, then confirm `/settings/intake` shows the live webhook URL and a test creative in Hindi returns extracted text in Devanagari.
 
@@ -174,7 +189,7 @@ Target: **100 creatives** with human ground-truth labels.
 
 - Publicly archived campaign material from past elections (party social media accounts, news coverage of campaign creatives)
 - Your own synthetic test cases for specific rules (a poster with no AI label, a caption asking for votes without MCMC certification, an allegation with no citation)
-- The existing 14 cases in `lib/evals/compliance-test-cases.json` — keep them, they are a starting point, not a baseline
+- The existing 15 cases in `lib/evals/compliance-test-cases.json` (under the `testCases` key) — keep them, they are a starting point, not a baseline
 - **Do not** use a client's live material for the baseline without written permission
 
 **Rules:** never include content that is itself unlawful. Keep a source URL and capture date for every item. Store the corpus outside the product database until you have consent to keep it.
@@ -331,7 +346,7 @@ Define before starting, review at week 6:
 
 Nothing new should be built for the pilot unless the pilot demands it. Expect only:
 - Fixes surfaced by Phase 0.3 smoke tests
-- Onboarding the client's official handles and party knowledge base (`resources/party/` is currently an empty README)
+- Onboarding the client's official handles and party knowledge base (`resources/party/` holds only a README describing the intended structure — no manifesto, approved-claims or handle files have been ingested)
 - Whatever breaks under real use
 
 **Resist building features during the pilot.** The pilot's job is to tell you what to build next.
