@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Archive,
+  BarChart3,
   BookOpen,
   ClipboardCheck,
   FilePlus2,
@@ -27,6 +28,7 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/creatives/new", label: "New Creative", icon: FilePlus2 },
   { href: "/mcmc", label: "MCMC", icon: ClipboardCheck },
+  { href: "/reports", label: "Reports", icon: BarChart3 },
   { href: "/help", label: "Help", icon: BookOpen },
   { href: "/evidence", label: "Evidence", icon: FolderSearch },
   { href: "/vault", label: "Vault", icon: Archive },
