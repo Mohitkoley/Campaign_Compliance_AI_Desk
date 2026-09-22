@@ -1,14 +1,21 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { writeFile, unlink } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
+import { detectScriptLanguage, resolveLanguage } from "@/lib/ai/languages";
 import { analyzeCreativeMock } from "@/lib/ai/mock";
+import {
+  analyzeVideoScenes,
+  extractMultimodalContent,
+  type MultimodalExtraction,
+} from "@/lib/ai/multimodal";
 import {
   getEffectiveAiProviderConfig,
   openAiCompatibleEndpoint,
 } from "@/lib/ai/provider-config";
-import { createComplianceReviewPrompt, complianceSystemPrompt } from "@/lib/ai/prompts";
+import {
+  createComplianceReviewPrompt,
+  complianceSystemPrompt,
+  type CompliancePromptContext,
+} from "@/lib/ai/prompts";
 import { retrieveComplianceContext, splitRetrievedContext } from "@/lib/ai/retrieval";
 import { analysisJsonSchema, validateComplianceAnalysis } from "@/lib/ai/schemas";
 import type { AnalysisReport, SourceType } from "@/lib/types";
@@ -20,6 +27,8 @@ type AnalyzeInput = {
   hasFile: boolean;
   filePath?: string | null;
   organizationId: string;
+  /** Language declared by the submitter, if any. */
+  language?: string | null;
 };
 
 type ChatCompletionResponse = {
@@ -37,23 +46,53 @@ function creativeText(input: AnalyzeInput) {
     .join("\n\n");
 }
 
+/**
+ * Text used to retrieve compliance context. The English gloss is preferred for
+ * vernacular content because the ECI knowledge base is indexed in English.
+ */
+function retrievalQuery(input: AnalyzeInput, extraction: MultimodalExtraction | null) {
+  const gloss = extraction?.english_gloss?.trim();
+  const base = creativeText(input);
+
+  if (!gloss) return base;
+
+  return [base, gloss, extraction?.visual_summary].filter(Boolean).join("\n\n");
+}
+
 async function analyzeWithOpenAI({
   input,
   eciResources,
   partyResources,
+  extraction,
+  detectedLanguage,
 }: {
   input: AnalyzeInput;
   eciResources: string[];
   partyResources: string[];
+  extraction: MultimodalExtraction | null;
+  detectedLanguage: string | null;
 }) {
   const config = await getEffectiveAiProviderConfig();
 
   if (!config) return null;
 
-  const prompt = createComplianceReviewPrompt(creativeText(input), input.sourceType, {
+  const promptContext: CompliancePromptContext = {
     eciResources,
     partyResources,
-  });
+    declaredLanguage: resolveLanguage(input.language)?.name ?? input.language ?? null,
+    detectedLanguage: resolveLanguage(detectedLanguage)?.name ?? detectedLanguage,
+    extractedText: extraction?.extracted_text,
+    transcript: extraction?.transcript,
+    englishGloss: extraction?.english_gloss,
+    visualSummary: extraction?.visual_summary,
+    notableElements: extraction?.notable_elements,
+  };
+
+  const prompt = createComplianceReviewPrompt(
+    creativeText(input),
+    input.sourceType,
+    promptContext,
+  );
 
   const response = await fetch(openAiCompatibleEndpoint(config.baseUrl, "chat/completions"), {
     method: "POST",
@@ -100,82 +139,24 @@ async function analyzeWithOpenAI({
 }
 
 /**
- * Gemini Option C (Hybrid): Analyze video with Gemini multimodal,
- * then feed visual analysis + existing RAG context into compliance prompt.
+ * Resolves the language of a creative from, in order of trust: the language
+ * detected during media extraction, the script of the pasted text, and the
+ * language declared by the submitter.
  */
-async function analyzeGeminiVideo(videoUrl: string): Promise<Record<string, unknown> | null> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
-
-  const response = await fetch(videoUrl);
-  if (!response.ok) return null;
-
-  const buffer = Buffer.from(await response.arrayBuffer());
-  const ext = videoUrl.split(".").pop()?.split("?")[0] || "mp4";
-  const mimeType = response.headers.get("content-type") || `video/${ext}`;
-  const tempPath = join(tmpdir(), `gemini-video-${crypto.randomUUID()}.${ext}`);
-
-  try {
-    await writeFile(tempPath, buffer);
-
-    const { GoogleAIFileManager } = await import("@google/generative-ai/server");
-    const fileManager = new GoogleAIFileManager(apiKey);
-
-    const uploadResult = await fileManager.uploadFile(tempPath, {
-      mimeType,
-      displayName: "Compliance video",
-    });
-
-    let file = await fileManager.getFile(uploadResult.file.name);
-    while (file.state === "PROCESSING") {
-      await new Promise((r) => setTimeout(r, 1_000));
-      file = await fileManager.getFile(uploadResult.file.name);
-    }
-    if (file.state === "FAILED") return null;
-
-    const { GoogleGenerativeAI } = await import("@google/generative-ai");
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-
-    const videoAnalysisPrompt = `You are a video analysis assistant for Indian election campaign compliance. Your task is to watch this video and extract structured information for a compliance review.
-
-Extract the following in JSON format:
-{
-  "scenes": [
-    {
-      "description": "brief visual scene description",
-      "timing": "approximate time segment",
-      "spoken_content": "transcribed speech in this segment",
-      "visual_text": "any text appearing on screen (posters, banners, chyrons)"
-    }
-  ],
-  "key_persons_or_symbols": ["list recognizable public figures, party symbols, or candidates"],
-  "potential_issues": [
-    {
-      "type": "ai_generated|manipulated|religion_caste_reference|vote_appeal|uncited_claim|hate_speech|misinformation",
-      "evidence": "what was seen or heard",
-      "severity": "low|medium|high"
-    }
-  ],
-  "audio_transcript_summary": "summary of the main spoken message",
-  "overall_context": "what is this video about in 1-2 sentences"
-}
-
-Be thorough. Note any compliance-relevant content like appeals for votes, candidate mentions, party symbols, religion/caste references, AI generation artifacts, or manipulated media signs.`;
-
-    const result = await model.generateContent([
-      { fileData: { mimeType: uploadResult.file.mimeType, fileUri: uploadResult.file.uri } },
-      { text: videoAnalysisPrompt },
-    ]);
-
-    const text = result.response.text();
-    const cleaned = text.replace(/```(?:json)?\s*/g, "").trim();
-    return JSON.parse(cleaned) as Record<string, unknown>;
-  } catch {
-    return null;
-  } finally {
-    await unlink(tempPath).catch(() => {});
+function resolveDetectedLanguage(
+  input: AnalyzeInput,
+  extraction: MultimodalExtraction | null,
+): string | null {
+  if (extraction?.detected_language && extraction.detected_language !== "other") {
+    return extraction.detected_language;
   }
+
+  const fromText = detectScriptLanguage(
+    [input.title, input.rawText].filter(Boolean).join("\n"),
+  );
+  if (fromText) return fromText;
+
+  return resolveLanguage(input.language)?.code ?? extraction?.detected_language ?? null;
 }
 
 export async function analyzeCreative({
@@ -185,19 +166,35 @@ export async function analyzeCreative({
   input: AnalyzeInput;
   supabase: SupabaseClient;
 }) {
-  // Gemini video path — analyze video with Gemini multimodal first,
-  // then feed the visual analysis into the OpenAI compliance prompt.
-  if (input.sourceType === "video" && input.hasFile && input.filePath && process.env.GEMINI_API_KEY) {
-    const geminiResult = await analyzeGeminiVideo(input.filePath);
-    if (geminiResult) {
+  const isAnalyzableMedia =
+    input.hasFile && Boolean(input.filePath) && input.sourceType !== "text";
+
+  // Pull language, on-screen text, and speech out of the media before any
+  // compliance reasoning, so vernacular creatives are judged on their own words
+  // rather than on a filename.
+  const extraction = isAnalyzableMedia
+    ? await extractMultimodalContent({
+        fileUrl: input.filePath as string,
+        sourceType: input.sourceType,
+      }).catch(() => null)
+    : null;
+
+  const detectedLanguage = resolveDetectedLanguage(input, extraction);
+
+  // Gemini video path — scene-level analysis first, then the extracted context
+  // is fed into the compliance prompt.
+  if (input.sourceType === "video" && isAnalyzableMedia && process.env.GEMINI_API_KEY) {
+    const sceneAnalysis = await analyzeVideoScenes(input.filePath as string).catch(() => null);
+
+    if (sceneAnalysis) {
       const ragChunks = await retrieveComplianceContext({
         supabase,
-        query: input.rawText || "video advertisement compliance review",
+        query: retrievalQuery(input, extraction) || "video advertisement compliance review",
         organizationId: input.organizationId,
-      });
+      }).catch(() => []);
 
       const { eciResources, partyResources } = splitRetrievedContext(ragChunks);
-      const analysisText = JSON.stringify(geminiResult, null, 2);
+      const analysisText = JSON.stringify(sceneAnalysis, null, 2);
       const enrichedInput: AnalyzeInput = {
         ...input,
         rawText: `Video Analysis:\n${analysisText}\n\nTranscript and user notes:\n${input.rawText || "Not provided"}`,
@@ -207,11 +204,14 @@ export async function analyzeCreative({
         input: enrichedInput,
         eciResources,
         partyResources,
-      });
+        extraction,
+        detectedLanguage,
+      }).catch(() => null);
 
       if (coreAnalysis) {
         const report: AnalysisReport = {
           ...coreAnalysis.report,
+          detected_language: coreAnalysis.report.detected_language || detectedLanguage || undefined,
           retrieved_context: ragChunks.map((chunk) => ({
             chunk_id: chunk.chunk_id,
             source_title: chunk.source_title,
@@ -229,8 +229,10 @@ export async function analyzeCreative({
         return {
           report,
           modelName: coreAnalysis.modelName,
-          promptVersion: "compliance-rag-v1-gemini-video",
+          promptVersion: "compliance-rag-v2-gemini-video",
           retrievedContext: ragChunks,
+          extraction,
+          detectedLanguage,
         };
       }
     }
@@ -239,7 +241,7 @@ export async function analyzeCreative({
 
   const retrievedContext = await retrieveComplianceContext({
     supabase,
-    query: creativeText(input),
+    query: retrievalQuery(input, extraction),
     organizationId: input.organizationId,
   }).catch(() => []);
   const { eciResources, partyResources } = splitRetrievedContext(retrievedContext);
@@ -253,21 +255,29 @@ export async function analyzeCreative({
     input,
     eciResources,
     partyResources,
+    extraction,
+    detectedLanguage,
   }).catch(() => null);
 
   if (coreAnalysis) {
     coreReport = coreAnalysis.report;
     modelName = coreAnalysis.modelName;
-    promptVersion = "compliance-rag-v1";
+    promptVersion = "compliance-rag-v2";
     analyzerMode = "openai";
   }
 
   if (!coreReport) {
-    coreReport = analyzeCreativeMock(input);
+    coreReport = analyzeCreativeMock({
+      ...input,
+      rawText: [input.rawText, extraction?.english_gloss, extraction?.extracted_text]
+        .filter(Boolean)
+        .join("\n\n"),
+    });
   }
 
   const report: AnalysisReport = {
     ...coreReport,
+    detected_language: coreReport.detected_language || detectedLanguage || undefined,
     retrieved_context: retrievedContext.map((chunk) => ({
       chunk_id: chunk.chunk_id,
       source_title: chunk.source_title,
@@ -287,5 +297,7 @@ export async function analyzeCreative({
     modelName,
     promptVersion,
     retrievedContext,
+    extraction,
+    detectedLanguage,
   };
 }

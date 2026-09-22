@@ -5,6 +5,7 @@ type AnalyzeInput = {
   rawText?: string | null;
   sourceType: SourceType;
   hasFile: boolean;
+  language?: string | null;
 };
 
 const claimWords = ["guaranteed", "exposed", "scam", "corrupt", "traitor"];
