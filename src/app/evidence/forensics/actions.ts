@@ -4,10 +4,12 @@ import { revalidatePath } from "next/cache";
 
 import {
   analyzeMediaForensics,
-  hashContent,
   matchOfficialHandle,
   type OfficialHandle,
 } from "@/lib/ai/forensics";
+import { appendAuditEntry, hashContent } from "@/lib/evidence/integrity";
+import { startTiming } from "@/lib/telemetry/timing";
+import { recordUsage } from "@/lib/usage/meter";
 import { requireUser } from "@/lib/auth";
 import { sourceTypeFromMimeType } from "@/lib/creatives/ingest";
 import { storageBucket } from "@/lib/env";
@@ -30,10 +32,17 @@ function getString(formData: FormData, key: string) {
 export async function runForensicsCheck(formData: FormData) {
   const context = await requireUser();
 
+  const timing = startTiming();
+
   const title = getString(formData, "title");
   const subjectName = getString(formData, "subject_name") || null;
   const sourceUrl = getString(formData, "source_url") || null;
   const notes = getString(formData, "notes") || null;
+  // When the media was seen on the platform, as opposed to when it reached
+  // this system. The gap between them is the window in which the source post
+  // could have been edited or deleted.
+  const observedAtInput = getString(formData, "observed_at");
+  const observedAt = observedAtInput ? new Date(observedAtInput).toISOString() : null;
   const file = formData.get("file");
 
   if (!title) {
@@ -75,6 +84,8 @@ export async function runForensicsCheck(formData: FormData) {
       evidence_type: sourceType === "video" ? "video" : sourceType === "audio" ? "audio" : "screenshot",
       risk_classification: "Potentially manipulated / requires verification",
       notes,
+      observed_at: observedAt,
+      content_hash: contentHash,
     })
     .select("id")
     .single();
@@ -93,6 +104,8 @@ export async function runForensicsCheck(formData: FormData) {
         sourceType,
       }).catch(() => null)
     : null;
+
+  const assessmentTiming = timing.finish(analysis ? "completed" : "failed");
 
   const { data: handlesData } = await context.supabase
     .from("official_handles")
@@ -152,6 +165,8 @@ export async function runForensicsCheck(formData: FormData) {
       analyzer_mode: analysis ? "gemini-forensics" : "unavailable",
       model_name: analysis?.modelName ?? null,
       human_review_required: true,
+      observed_at: observedAt,
+      ...assessmentTiming,
     })
     .select("id")
     .single();
@@ -160,19 +175,24 @@ export async function runForensicsCheck(formData: FormData) {
     throw new Error(checkError?.message ?? "Unable to record the forensics check.");
   }
 
-  await context.supabase.from("audit_logs").insert({
-    organization_id: context.profile.organization_id,
-    actor_id: context.user.id,
-    actor_name: context.profile.full_name,
-    actor_role: context.profile.role,
-    action: "forensics.check_created",
-    entity_type: "media_forensics_check",
-    entity_id: check.id,
-    metadata: {
-      content_hash: contentHash,
-      manipulation_indication: analysis?.report.manipulation_indication ?? "inconclusive",
-      impersonation_indication: impersonationIndication,
-      matched_handle: handleMatch?.handle.handle ?? null,
+  await appendAuditEntry({
+    supabase: context.supabase,
+    entry: {
+      organization_id: context.profile.organization_id,
+      actor_id: context.user.id,
+      actor_name: context.profile.full_name,
+      actor_role: context.profile.role,
+      action: "forensics.check_created",
+      entity_type: "media_forensics_check",
+      entity_id: check.id,
+      metadata: {
+        content_hash: contentHash,
+        observed_at: observedAt,
+        manipulation_indication: analysis?.report.manipulation_indication ?? "inconclusive",
+        impersonation_indication: impersonationIndication,
+        matched_handle: handleMatch?.handle.handle ?? null,
+        assessment_duration_ms: assessmentTiming.assessment_duration_ms,
+      },
     },
   });
 
@@ -185,6 +205,30 @@ export async function runForensicsCheck(formData: FormData) {
     entity_id: check.id,
     summary: `SHA-256 ${contentHash}. Indications only; human verification required.`,
     file_path: path,
+  });
+
+  await recordUsage({
+    supabase: context.supabase,
+    organizationId: context.profile.organization_id,
+    userId: context.user.id,
+    events: [
+      {
+        eventType: "forensics_check",
+        entityType: "media_forensics_check",
+        entityId: check.id,
+        sourceType,
+        modelName: analysis?.modelName ?? null,
+        metadata: { assessment_duration_ms: assessmentTiming.assessment_duration_ms },
+      },
+      {
+        eventType: "storage_bytes",
+        quantity: bytes.byteLength,
+        unit: "bytes",
+        entityType: "media_forensics_check",
+        entityId: check.id,
+        sourceType,
+      },
+    ],
   });
 
   const strong =

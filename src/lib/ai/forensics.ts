@@ -1,7 +1,5 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
-
 import { matchOfficialHandle, type OfficialHandle } from "@/lib/ai/handle-match";
 import { geminiModelName, runMediaJsonPrompt } from "@/lib/ai/multimodal";
 import type { SourceType } from "@/lib/types";
@@ -221,12 +219,4 @@ export async function analyzeMediaForensics({
   };
 }
 
-/**
- * SHA-256 of the preserved file, so the evidence record can show the media has
- * not changed since it was captured.
- */
-export function hashContent(buffer: ArrayBuffer | Buffer) {
-  return createHash("sha256")
-    .update(Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer))
-    .digest("hex");
-}
+

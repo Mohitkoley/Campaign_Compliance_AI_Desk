@@ -111,6 +111,18 @@ export default async function ForensicsPage() {
                   className="w-full rounded-md border border-border bg-background px-3 py-2"
                 />
               </Field>
+              <Field label="When it was seen">
+                <input
+                  name="observed_at"
+                  type="datetime-local"
+                  className="w-full rounded-md border border-border bg-background px-3 py-2"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  When the post was observed on the platform, which is not the
+                  same as when it reached this desk. The evidence record keeps
+                  both.
+                </p>
+              </Field>
               <Field label="Where it was seen">
                 <input
                   name="source_url"
