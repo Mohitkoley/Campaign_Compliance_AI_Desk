@@ -2,9 +2,15 @@
 
 Next.js + Supabase MVP for AI-assisted campaign creative compliance workflows:
 
-- Creative Compliance Checker with mock structured risk reports
-- MCMC Checklist Helper
-- Fake Content Evidence Desk
+- Creative Compliance Checker with structured risk reports
+- Vernacular analysis: on-screen text and speech read in the original language and script
+- WhatsApp intake: forward a creative, get a risk card back
+- Bulk upload for a week of creatives at once
+- MCMC Checklist Helper and submission packet generator
+- AI/synthetic label auto-fixer for images
+- Fake Content Evidence Desk with manipulation and impersonation checks
+- High-risk alerts over email, WhatsApp, or webhook
+- Weekly manager summary
 - Evidence Vault and immutable audit logs
 - Human review workflow for approval, rejection, revision, and legal review
 
@@ -119,6 +125,96 @@ npm run graphify:install-hook
 Use `graphify:code-only` to force the local AST-only workflow even when provider keys are present. Use `graphify:update` after code changes to refresh the incremental graph without rerunning the full semantic extraction. If the compliance corpus or markdown docs change and you have a provider key configured, rerun `npm run graphify` for a fresh full extract. `graphify:wiki` adds agent-readable wiki pages under `graphify-out/wiki`. All Graphify artifacts are developer outputs and are ignored by git.
 
 Run `npm run graphify:install-hook` to install a local `pre-push` hook. That hook refreshes the code-only graph, stages the tracked Graphify artifacts, creates a `chore: update graphify knowledge` commit when those artifacts changed, and stops the current push once so the next `git push` includes the fresh graph commit.
+
+## Growth Features
+
+### Vernacular analysis
+
+Images, PDFs, audio, and video are read before compliance reasoning: on-screen
+text, speech, and an English gloss are extracted in the original script and
+stored on the creative. Reports quote evidence in the original script and
+return rewrite suggestions in both English and the creative's language. Set
+`GEMINI_API_KEY` to enable extraction; without it the app falls back to the
+submitted text.
+
+### WhatsApp intake
+
+Registered senders can forward a poster, reel, audio clip, PDF, or caption to
+your WhatsApp Business number and receive a compliance risk card on the same
+thread. Configure senders at `/settings/intake`, point the Meta Cloud API
+webhook at `/api/whatsapp/webhook`, and set:
+
+```bash
+WHATSAPP_ACCESS_TOKEN=...
+WHATSAPP_PHONE_NUMBER_ID=...
+WHATSAPP_VERIFY_TOKEN=...
+WHATSAPP_APP_SECRET=...
+NEXT_PUBLIC_APP_URL=https://your-deployment
+```
+
+Set `WHATSAPP_APP_SECRET` in production. Without it the webhook cannot verify
+that a delivery came from Meta. Messages from unregistered numbers are logged
+and refused.
+
+### MCMC submission packets
+
+`/mcmc/packets` assembles a pre-certification application from an analyzed
+creative: applicant identification, the script in the publication language with
+an English translation, the telecast plan, the expenditure statement under
+Section 77(1), a checklist derived from the compliance report, and printable
+declarations. Parties are routed to the State MCMC and contesting candidates to
+the District MCMC.
+
+The packet is prepared for human submission. It is not an ECI filing channel
+and it certifies nothing.
+
+### Alerts
+
+Rules at `/settings/intake` send the risk card to email, WhatsApp, or a webhook
+when a creative crosses a risk threshold, or whenever specific flags appear.
+Every delivery is recorded. Email alerts need:
+
+```bash
+RESEND_API_KEY=...
+ALERT_EMAIL_FROM=...
+```
+
+### Media forensics
+
+`/evidence/forensics` assesses suspected manipulated media and impersonating
+accounts, preserves the file with a SHA-256 hash, and records the result.
+Outputs are deliberately indications, never verdicts: synthetic media detection
+is unreliable, human review is always required, and the recommended actions are
+verification and record-keeping steps rather than public accusations.
+
+Register your real accounts under official handles so look-alike handles are
+flagged. Only uploaded files are assessed; source URLs are recorded but never
+fetched server-side.
+
+### Bulk upload
+
+`/creatives/bulk` analyzes up to 25 files in one submission through the same
+ingest path as a single upload, reporting results highest risk first.
+
+### AI label auto-fixer
+
+`/creatives/[id]/label` renders a compliant AI/synthetic label onto an image
+with a live preview and saves the publish-ready file to the vault beside the
+original. Video and audio show the placement and timing requirements to apply
+in an editing tool.
+
+### Weekly manager summary
+
+`/reports` shows the last seven days: creatives checked, risk split, how many
+were stopped before publication, median turnaround, and breakdowns by channel,
+language, and flag. `/api/cron/weekly-digest` emails it to organizations with
+an active weekly digest rule and is scheduled by `vercel.json`. It requires:
+
+```bash
+CRON_SECRET=...
+```
+
+The route refuses to run when `CRON_SECRET` is unset.
 
 ## Supabase Notes
 
