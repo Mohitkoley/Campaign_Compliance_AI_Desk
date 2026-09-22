@@ -102,3 +102,97 @@ export async function removeWhatsAppNumber(formData: FormData) {
 
   revalidatePath("/settings/intake");
 }
+
+export async function addNotificationRule(formData: FormData) {
+  const context = await requireUser();
+
+  const channel = getString(formData, "channel");
+  const destination = getString(formData, "destination");
+  const minRiskLevel = getString(formData, "min_risk_level") || "high";
+  const label = getString(formData, "label") || "High risk alert";
+  const eventType = getString(formData, "event_type") || "analysis_completed";
+  const matchCategories = (formData.getAll("match_categories") as string[])
+    .map((value) => value.trim())
+    .filter(Boolean);
+
+  if (!channel || !destination) {
+    throw new Error("Choose a channel and enter where the alert should go.");
+  }
+
+  if (channel === "whatsapp") {
+    const normalized = normalizePhoneNumber(destination);
+    if (normalized.length < 8) {
+      throw new Error("Enter the alert number with country code, for example 919812345678.");
+    }
+  }
+
+  if (channel === "webhook" && !/^https:\/\//i.test(destination)) {
+    throw new Error("Webhook alerts must post to an https URL.");
+  }
+
+  const { error } = await context.supabase.from("notification_rules").insert({
+    organization_id: context.profile.organization_id,
+    created_by: context.user.id,
+    label,
+    event_type: eventType,
+    min_risk_level: minRiskLevel,
+    match_categories: matchCategories,
+    channel,
+    destination: channel === "whatsapp" ? normalizePhoneNumber(destination) : destination,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  await context.supabase.from("audit_logs").insert({
+    organization_id: context.profile.organization_id,
+    actor_id: context.user.id,
+    actor_name: context.profile.full_name,
+    actor_role: context.profile.role,
+    action: "notification_rule.created",
+    entity_type: "notification_rule",
+    metadata: { channel, event_type: eventType, min_risk_level: minRiskLevel },
+  });
+
+  revalidatePath("/settings/intake");
+}
+
+export async function setNotificationRuleActive(formData: FormData) {
+  const context = await requireUser();
+
+  const id = getString(formData, "id");
+  const active = getString(formData, "active") === "true";
+
+  if (!id) {
+    throw new Error("Missing alert rule.");
+  }
+
+  await context.supabase.from("notification_rules").update({ active }).eq("id", id);
+
+  revalidatePath("/settings/intake");
+}
+
+export async function removeNotificationRule(formData: FormData) {
+  const context = await requireUser();
+  const id = getString(formData, "id");
+
+  if (!id) {
+    throw new Error("Missing alert rule.");
+  }
+
+  await context.supabase.from("notification_rules").delete().eq("id", id);
+
+  await context.supabase.from("audit_logs").insert({
+    organization_id: context.profile.organization_id,
+    actor_id: context.user.id,
+    actor_name: context.profile.full_name,
+    actor_role: context.profile.role,
+    action: "notification_rule.removed",
+    entity_type: "notification_rule",
+    entity_id: id,
+    metadata: {},
+  });
+
+  revalidatePath("/settings/intake");
+}

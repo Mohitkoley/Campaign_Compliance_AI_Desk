@@ -5,6 +5,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { analyzeCreative } from "@/lib/ai/analyzer";
 import { resolveLanguage } from "@/lib/ai/languages";
 import { storageBucket } from "@/lib/env";
+import { dispatchNotifications } from "@/lib/notifications/dispatch";
+import { formatRiskCard, reportUrlFor } from "@/lib/creatives/risk-card";
 import type { AnalysisReport, IntakeChannel, SourceType } from "@/lib/types";
 import { safeFileName } from "@/lib/utils";
 
@@ -227,6 +229,33 @@ export async function ingestCreative(
     summary: report.final_recommendation,
     file_path: filePath,
   });
+
+  // Alerting is best effort: a notification outage must not fail an analysis
+  // that is already recorded.
+  await dispatchNotifications({
+    supabase,
+    organizationId,
+    eventType: "analysis_completed",
+    payload: {
+      subject: `${report.risk_level.toUpperCase()} risk: ${input.title}`,
+      body: formatRiskCard({
+        title: input.title,
+        report,
+        reportUrl: reportUrlFor(creative.id),
+        detectedLanguage: report.detected_language ?? detectedLanguage,
+      }),
+      entityType: "creative",
+      entityId: creative.id,
+      riskLevel: report.risk_level,
+      categories: report.risk_categories,
+      data: {
+        intake_channel: input.intakeChannel,
+        detected_language: report.detected_language ?? detectedLanguage,
+        ai_label_required: report.ai_label_required,
+        mcmc_review_likely_required: report.mcmc_review_likely_required,
+      },
+    },
+  }).catch(() => 0);
 
   return {
     creativeId: creative.id,
