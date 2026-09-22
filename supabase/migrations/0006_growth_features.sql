@@ -357,15 +357,21 @@ alter table public.media_forensics_checks enable row level security;
 alter table public.label_fix_assets enable row level security;
 alter table public.weekly_digests enable row level security;
 
+drop policy if exists "members can read creative batches" on public.creative_batches;
+
 create policy "members can read creative batches"
 on public.creative_batches for select
 to authenticated
 using (organization_id = private.current_organization_id());
 
+drop policy if exists "editors can insert creative batches" on public.creative_batches;
+
 create policy "editors can insert creative batches"
 on public.creative_batches for insert
 to authenticated
 with check (organization_id = private.current_organization_id() and private.can_edit());
+
+drop policy if exists "editors can update creative batches" on public.creative_batches;
 
 create policy "editors can update creative batches"
 on public.creative_batches for update
@@ -373,15 +379,21 @@ to authenticated
 using (organization_id = private.current_organization_id() and private.can_edit())
 with check (organization_id = private.current_organization_id() and private.can_edit());
 
+drop policy if exists "members can read whatsapp intake links" on public.whatsapp_intake_links;
+
 create policy "members can read whatsapp intake links"
 on public.whatsapp_intake_links for select
 to authenticated
 using (organization_id = private.current_organization_id());
 
+drop policy if exists "editors can insert whatsapp intake links" on public.whatsapp_intake_links;
+
 create policy "editors can insert whatsapp intake links"
 on public.whatsapp_intake_links for insert
 to authenticated
 with check (organization_id = private.current_organization_id() and private.can_edit());
+
+drop policy if exists "editors can update whatsapp intake links" on public.whatsapp_intake_links;
 
 create policy "editors can update whatsapp intake links"
 on public.whatsapp_intake_links for update
@@ -389,25 +401,35 @@ to authenticated
 using (organization_id = private.current_organization_id() and private.can_edit())
 with check (organization_id = private.current_organization_id() and private.can_edit());
 
+drop policy if exists "editors can delete whatsapp intake links" on public.whatsapp_intake_links;
+
 create policy "editors can delete whatsapp intake links"
 on public.whatsapp_intake_links for delete
 to authenticated
 using (organization_id = private.current_organization_id() and private.can_edit());
+
+drop policy if exists "members can read whatsapp messages" on public.whatsapp_messages;
 
 create policy "members can read whatsapp messages"
 on public.whatsapp_messages for select
 to authenticated
 using (organization_id = private.current_organization_id());
 
+drop policy if exists "members can read mcmc packets" on public.mcmc_packets;
+
 create policy "members can read mcmc packets"
 on public.mcmc_packets for select
 to authenticated
 using (organization_id = private.current_organization_id());
 
+drop policy if exists "editors can insert mcmc packets" on public.mcmc_packets;
+
 create policy "editors can insert mcmc packets"
 on public.mcmc_packets for insert
 to authenticated
 with check (organization_id = private.current_organization_id() and private.can_edit());
+
+drop policy if exists "editors can update mcmc packets" on public.mcmc_packets;
 
 create policy "editors can update mcmc packets"
 on public.mcmc_packets for update
@@ -415,15 +437,21 @@ to authenticated
 using (organization_id = private.current_organization_id() and private.can_edit())
 with check (organization_id = private.current_organization_id() and private.can_edit());
 
+drop policy if exists "members can read notification rules" on public.notification_rules;
+
 create policy "members can read notification rules"
 on public.notification_rules for select
 to authenticated
 using (organization_id = private.current_organization_id());
 
+drop policy if exists "editors can insert notification rules" on public.notification_rules;
+
 create policy "editors can insert notification rules"
 on public.notification_rules for insert
 to authenticated
 with check (organization_id = private.current_organization_id() and private.can_edit());
+
+drop policy if exists "editors can update notification rules" on public.notification_rules;
 
 create policy "editors can update notification rules"
 on public.notification_rules for update
@@ -431,25 +459,35 @@ to authenticated
 using (organization_id = private.current_organization_id() and private.can_edit())
 with check (organization_id = private.current_organization_id() and private.can_edit());
 
+drop policy if exists "editors can delete notification rules" on public.notification_rules;
+
 create policy "editors can delete notification rules"
 on public.notification_rules for delete
 to authenticated
 using (organization_id = private.current_organization_id() and private.can_edit());
+
+drop policy if exists "members can read notification deliveries" on public.notification_deliveries;
 
 create policy "members can read notification deliveries"
 on public.notification_deliveries for select
 to authenticated
 using (organization_id = private.current_organization_id());
 
+drop policy if exists "members can read official handles" on public.official_handles;
+
 create policy "members can read official handles"
 on public.official_handles for select
 to authenticated
 using (organization_id = private.current_organization_id());
 
+drop policy if exists "editors can insert official handles" on public.official_handles;
+
 create policy "editors can insert official handles"
 on public.official_handles for insert
 to authenticated
 with check (organization_id = private.current_organization_id() and private.can_edit());
+
+drop policy if exists "editors can update official handles" on public.official_handles;
 
 create policy "editors can update official handles"
 on public.official_handles for update
@@ -457,30 +495,42 @@ to authenticated
 using (organization_id = private.current_organization_id() and private.can_edit())
 with check (organization_id = private.current_organization_id() and private.can_edit());
 
+drop policy if exists "editors can delete official handles" on public.official_handles;
+
 create policy "editors can delete official handles"
 on public.official_handles for delete
 to authenticated
 using (organization_id = private.current_organization_id() and private.can_edit());
+
+drop policy if exists "members can read media forensics checks" on public.media_forensics_checks;
 
 create policy "members can read media forensics checks"
 on public.media_forensics_checks for select
 to authenticated
 using (organization_id = private.current_organization_id());
 
+drop policy if exists "editors can insert media forensics checks" on public.media_forensics_checks;
+
 create policy "editors can insert media forensics checks"
 on public.media_forensics_checks for insert
 to authenticated
 with check (organization_id = private.current_organization_id() and private.can_edit());
+
+drop policy if exists "members can read label fix assets" on public.label_fix_assets;
 
 create policy "members can read label fix assets"
 on public.label_fix_assets for select
 to authenticated
 using (organization_id = private.current_organization_id());
 
+drop policy if exists "editors can insert label fix assets" on public.label_fix_assets;
+
 create policy "editors can insert label fix assets"
 on public.label_fix_assets for insert
 to authenticated
 with check (organization_id = private.current_organization_id() and private.can_edit());
+
+drop policy if exists "members can read weekly digests" on public.weekly_digests;
 
 create policy "members can read weekly digests"
 on public.weekly_digests for select
