@@ -27,16 +27,19 @@ State drifts. Re-verify the rows below before acting on them — deployment SHAs
 | Item | State |
 |---|---|
 | Features built | 8 (vernacular, WhatsApp intake, MCMC packets, alerts, forensics, bulk upload, AI-label fixer, weekly report) |
-| Production Supabase (`brainovatech` / `qyrhwrvllknglrxabcbk`) | Migration 0006 applied; 5/5 users have profiles |
-| Dev Supabase (`campaign-compliance-dev` / `lijlorazufnrezzgkrig`) | Migration 0006 applied; 19/19 profiles |
+| Production Supabase (`brainovatech` / `qyrhwrvllknglrxabcbk`) | Migrations 0006 and 0007 applied; 5/5 users have profiles |
+| Dev Supabase (`campaign-compliance-dev` / `lijlorazufnrezzgkrig`) | Migrations 0006 and 0007 applied; 19/19 profiles |
 | Production deployment | Running `main` @ `992a828` |
 | Redirect-loop fix `f2f8968` | Merged via PR #2 — **Phase 0.1 is done** |
 | Production env vars for new features | **None set** (no `GEMINI_API_KEY`, `WHATSAPP_*`, `RESEND_*`, `CRON_SECRET`, `NEXT_PUBLIC_APP_URL`) |
 | Paying customers | 0 |
 | Accuracy data on real creatives | None |
-| Revenue plumbing (quotas, metering, payments) | Not enforced / not built |
-| Complaint / takedown packet generator | **Not built** (see audit below) |
-| Assessment latency instrumentation | **Not built** (see audit below) |
+| Usage metering | Recording (quota enforcement deliberately not wired up) |
+| Payments | Not built — blocked on a Razorpay merchant account |
+| Complaint / takedown packet generator | Built — `src/lib/complaints/packet.ts` |
+| Assessment latency instrumentation | Built — recorded on every analysis and forensics check |
+| Evidence integrity | Built — creative hashes, audit hash chain, `observed_at`, certificates |
+| Reviewer override capture | Built — corrections recorded as evaluation data |
 
 ---
 
@@ -46,9 +49,9 @@ The positioning is **sell speed and evidence, not detection accuracy** — becau
 
 | Promise | Reality | Gap |
 |---|---|---|
-| **Preservation** — original file, hash, timestamp | **Substantially real.** `src/app/evidence/forensics/actions.ts` computes SHA-256 from the uploaded bytes *before* upload, stores the file, and creates the `evidence_items` row *before* the assessment runs — so a failed assessment still leaves usable evidence. Audit log and vault record written on every check. | No tamper-evidence (`audit_logs` has no hash chain, so "immutable" is a convention not a property); no signed certificate export; no `observed_at` distinct from `created_at`, so you record when it reached you, not when it was seen on the platform. |
-| **Speed** — "flagged and assessed within the hour" | **Not measured at all.** No latency instrumentation anywhere in the codebase. No SLA clock, no queue, no time-to-assessment field. | The number has never been observed. Forensics also runs inline in a server action, so the request is held open while the model works — untested against real video under function timeouts. |
-| **Filing-ready packet** — platform report, ECI complaint, legal notice | **Not built.** The only packet builder is `src/lib/mcmc/packet.ts`, which certifies *your own* advertisements. What exists for fake media is three prose strings in `recommendedActions` telling the client to go prepare a report — not a generated document. | The entire deliverable. |
+| **Preservation** — original file, hash, timestamp | **Now complete (0.6 shipped).** Creatives are hashed too, the audit log is hash-chained, `observed_at` is recorded separately, and certificates verify both at view time. Originally: `src/app/evidence/forensics/actions.ts` computes SHA-256 from the uploaded bytes *before* upload, stores the file, and creates the `evidence_items` row *before* the assessment runs — so a failed assessment still leaves usable evidence. Audit log and vault record written on every check. | No tamper-evidence (`audit_logs` has no hash chain, so "immutable" is a convention not a property); no signed certificate export; no `observed_at` distinct from `created_at`, so you record when it reached you, not when it was seen on the platform. |
+| **Speed** — "flagged and assessed within the hour" | **Now instrumented (0.5 shipped), but no numbers yet** — the counters only fill as real submissions flow through, so still promise nothing until they do. Originally: No latency instrumentation anywhere in the codebase. No SLA clock, no queue, no time-to-assessment field. | The number has never been observed. Forensics also runs inline in a server action, so the request is held open while the model works — untested against real video under function timeouts. |
+| **Filing-ready packet** — platform report, ECI complaint, legal notice | **Now built (0.4 shipped).** Originally: The only packet builder is `src/lib/mcmc/packet.ts`, which certifies *your own* advertisements. What exists for fake media is three prose strings in `recommendedActions` telling the client to go prepare a report — not a generated document. | The entire deliverable. |
 
 **Consequence for sequencing:** the complaint packet is not a "feature" to be deferred until after the pilot — it is the thing the pilot sells. It moves into Phase 0 as a prerequisite.
 
@@ -120,7 +123,7 @@ Nothing has been run against real content. Before anyone sees a demo, put one re
 
 Log each result in a scratch file. Anything that fails becomes an agent task.
 
-### 0.4 Complaint / takedown packet generator `[AGENT]` — blocks the pilot
+### 0.4 Complaint / takedown packet generator `[AGENT]` — ✅ SHIPPED
 
 **This is the deliverable the defence product sells, and it does not exist.** `src/lib/mcmc/packet.ts` is the right template — same shape, different output — but it certifies your own ads and is not reusable as-is.
 
@@ -141,7 +144,7 @@ Log each result in a scratch file. Anything that fails becomes an agent task.
 
 **Acceptance:** a forensics check with a possible or strong indication produces a printable packet carrying the hash, the capture time, the signals verbatim, and the indication caveat on every page; a check with no clear indication produces no packet and says why.
 
-### 0.5 Assessment latency instrumentation `[AGENT]`
+### 0.5 Assessment latency instrumentation `[AGENT]` — ✅ SHIPPED
 
 **You cannot put an SLA in a contract for something you have never measured.**
 
@@ -155,7 +158,7 @@ Log each result in a scratch file. Anything that fails becomes an agent task.
 
 **Then `[HUMAN]`:** read the real numbers before writing any SLA into a contract. Promise the 95th percentile with headroom, not the median.
 
-### 0.6 Evidence integrity hardening `[AGENT]`
+### 0.6 Evidence integrity hardening `[AGENT]` — ✅ SHIPPED
 
 Closes the preservation gaps. Needed before the word "immutable" appears in any sales material.
 
