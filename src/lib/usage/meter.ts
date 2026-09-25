@@ -22,7 +22,8 @@ export type UsageEventType =
   | "forensics_check"
   | "video_minutes"
   | "storage_bytes"
-  | "packet_generated";
+  | "packet_generated"
+  | "video_comparison";
 
 export type UsageEvent = {
   eventType: UsageEventType;

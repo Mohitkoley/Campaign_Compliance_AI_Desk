@@ -57,6 +57,12 @@ export default async function EvidencePage() {
               Check suspected fake or impersonating media
             </Link>
             <Link
+              href="/evidence/compare"
+              className="inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-surface-strong"
+            >
+              Compare a copy with the original
+            </Link>
+            <Link
               href="/evidence/complaints"
               className="inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-surface-strong"
             >

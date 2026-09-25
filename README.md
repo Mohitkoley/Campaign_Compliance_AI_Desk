@@ -9,6 +9,7 @@ Next.js + Supabase MVP for AI-assisted campaign creative compliance workflows:
 - MCMC Checklist Helper and submission packet generator
 - AI/synthetic label auto-fixer for images
 - Fake Content Evidence Desk with manipulation and impersonation checks
+- Video comparison: upload an original to find modified copies among preserved media, or compare an original with a copy directly, with timestamped cuts, insertions, reordering, speed changes, picture edits, and audio changes (`npm run check:video-match` verifies detection against synthetic edits)
 - High-risk alerts over email, WhatsApp, or webhook
 - Weekly manager summary
 - Evidence Vault and immutable audit logs

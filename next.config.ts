@@ -22,6 +22,13 @@ const nextConfig: NextConfig = {
       ],
     },
   },
+  // Video comparison shells out to the ffmpeg binary that ffmpeg-static
+  // downloads at install time. It is loaded with a runtime require, which
+  // file tracing cannot follow, so it is listed explicitly.
+  serverExternalPackages: ["ffmpeg-static"],
+  outputFileTracingIncludes: {
+    "/evidence/**": ["./node_modules/ffmpeg-static/ffmpeg"],
+  },
   turbopack: {
     root: process.cwd(),
   },

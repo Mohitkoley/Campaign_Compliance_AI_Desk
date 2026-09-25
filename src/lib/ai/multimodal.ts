@@ -40,23 +40,26 @@ function mimeTypeFor(sourceType: SourceType, headerMime: string | null, ext: str
   return `image/${ext || "png"}`;
 }
 
+type GeminiFileManager = InstanceType<
+  typeof import("@google/generative-ai/server").GoogleAIFileManager
+>;
+
 /**
- * Downloads a signed media URL, pushes it through the Gemini File API, and
- * runs a single prompt against it. Returns the raw response text, or `null`
- * when Gemini is not configured or the file could not be processed.
+ * Downloads a signed media URL and pushes it through the Gemini File API,
+ * waiting until Gemini has finished processing it. Returns null when the
+ * download or processing failed.
  */
-async function runGeminiOnFile({
+async function uploadToGemini({
+  fileManager,
   fileUrl,
   sourceType,
-  prompt,
+  displayName,
 }: {
+  fileManager: GeminiFileManager;
   fileUrl: string;
   sourceType: SourceType;
-  prompt: string;
-}): Promise<string | null> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
-
+  displayName: string;
+}): Promise<{ mimeType: string; fileUri: string } | null> {
   const response = await fetch(fileUrl);
   if (!response.ok) return null;
 
@@ -68,13 +71,7 @@ async function runGeminiOnFile({
   try {
     await writeFile(tempPath, buffer);
 
-    const { GoogleAIFileManager } = await import("@google/generative-ai/server");
-    const fileManager = new GoogleAIFileManager(apiKey);
-
-    const uploadResult = await fileManager.uploadFile(tempPath, {
-      mimeType,
-      displayName: "Compliance media",
-    });
+    const uploadResult = await fileManager.uploadFile(tempPath, { mimeType, displayName });
 
     let file = await fileManager.getFile(uploadResult.file.name);
     while (file.state === "PROCESSING") {
@@ -83,21 +80,69 @@ async function runGeminiOnFile({
     }
     if (file.state === "FAILED") return null;
 
+    return { mimeType: uploadResult.file.mimeType, fileUri: uploadResult.file.uri };
+  } finally {
+    await unlink(tempPath).catch(() => {});
+  }
+}
+
+/**
+ * Runs a single prompt against one or more media files, in the order given.
+ * Returns the raw response text, or `null` when Gemini is not configured or
+ * any file could not be processed.
+ */
+async function runGeminiOnFiles({
+  files,
+  prompt,
+}: {
+  files: { fileUrl: string; sourceType: SourceType; displayName?: string }[];
+  prompt: string;
+}): Promise<string | null> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+
+  try {
+    const { GoogleAIFileManager } = await import("@google/generative-ai/server");
+    const fileManager = new GoogleAIFileManager(apiKey);
+
+    const uploaded = await Promise.all(
+      files.map((file) =>
+        uploadToGemini({
+          fileManager,
+          fileUrl: file.fileUrl,
+          sourceType: file.sourceType,
+          displayName: file.displayName ?? "Compliance media",
+        }),
+      ),
+    );
+    if (uploaded.some((file) => file === null)) return null;
+
     const { GoogleGenerativeAI } = await import("@google/generative-ai");
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({ model: geminiModel });
 
     const result = await model.generateContent([
-      { fileData: { mimeType: uploadResult.file.mimeType, fileUri: uploadResult.file.uri } },
+      ...uploaded.map((file) => ({ fileData: file! })),
       { text: prompt },
     ]);
 
     return result.response.text();
   } catch {
     return null;
-  } finally {
-    await unlink(tempPath).catch(() => {});
   }
+}
+
+/** Single-file form of runGeminiOnFiles. */
+async function runGeminiOnFile({
+  fileUrl,
+  sourceType,
+  prompt,
+}: {
+  fileUrl: string;
+  sourceType: SourceType;
+  prompt: string;
+}): Promise<string | null> {
+  return runGeminiOnFiles({ files: [{ fileUrl, sourceType }], prompt });
 }
 
 function parseJsonResponse<T>(text: string | null): T | null {
@@ -230,6 +275,20 @@ export async function runMediaJsonPrompt<T>({
   prompt: string;
 }): Promise<T | null> {
   return parseJsonResponse<T>(await runGeminiOnFile({ fileUrl, sourceType, prompt }));
+}
+
+/**
+ * Runs a JSON-returning prompt against several media files at once, attached
+ * in the order given. Used to compare an original with an edited copy.
+ */
+export async function runMultiMediaJsonPrompt<T>({
+  files,
+  prompt,
+}: {
+  files: { fileUrl: string; sourceType: SourceType; displayName?: string }[];
+  prompt: string;
+}): Promise<T | null> {
+  return parseJsonResponse<T>(await runGeminiOnFiles({ files, prompt }));
 }
 
 export function geminiModelName() {

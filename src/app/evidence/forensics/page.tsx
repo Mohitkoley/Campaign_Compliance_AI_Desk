@@ -11,6 +11,9 @@ import { issueCertificate } from "../certificates/actions";
 import { addOfficialHandle, removeOfficialHandle, runForensicsCheck } from "./actions";
 
 export const dynamic = "force-dynamic";
+// A video check now also decodes the upload and traces it to registered
+// originals, on top of the Gemini assessment.
+export const maxDuration = 300;
 
 type CheckRow = {
   id: string;
@@ -262,12 +265,20 @@ export default async function ForensicsPage() {
         <section className="rounded-lg border border-border bg-surface">
           <div className="flex items-center justify-between border-b border-border px-4 md:px-5 py-4">
             <h2 className="text-sm md:text-base font-semibold">Assessments</h2>
-            <Link
-              href="/evidence/complaints"
-              className="text-sm font-medium text-muted-foreground hover:text-foreground"
-            >
-              Complaint packets
-            </Link>
+            <div className="flex gap-4">
+              <Link
+                href="/evidence/compare"
+                className="text-sm font-medium text-muted-foreground hover:text-foreground"
+              >
+                Compare with original
+              </Link>
+              <Link
+                href="/evidence/complaints"
+                className="text-sm font-medium text-muted-foreground hover:text-foreground"
+              >
+                Complaint packets
+              </Link>
+            </div>
           </div>
           <div className="divide-y divide-border">
             {checks.length > 0 ? (

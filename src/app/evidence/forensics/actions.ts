@@ -8,6 +8,8 @@ import {
   type OfficialHandle,
 } from "@/lib/ai/forensics";
 import { appendAuditEntry, hashContent } from "@/lib/evidence/integrity";
+import { traceToOriginal } from "@/lib/media/video-comparison-service";
+import { relationshipSignal } from "@/lib/media/video-match";
 import { startTiming } from "@/lib/telemetry/timing";
 import { recordUsage } from "@/lib/usage/meter";
 import { requireUser } from "@/lib/auth";
@@ -94,6 +96,21 @@ export async function runForensicsCheck(formData: FormData) {
     throw new Error(evidenceError?.message ?? "Unable to record the evidence item.");
   }
 
+  // A video may be an edited copy of footage the campaign registered as an
+  // original. Tracing runs alongside the assessment and is best-effort: a
+  // failure here must never lose the forensics check.
+  const tracePromise =
+    sourceType === "video"
+      ? traceToOriginal({
+          context,
+          bytes,
+          title,
+          filePath: path,
+          contentHash,
+          evidenceItemId: evidence.id,
+        }).catch(() => null)
+      : Promise.resolve(null);
+
   const { data: signedUrlData } = await context.supabase.storage
     .from(storageBucket)
     .createSignedUrl(path, 60 * 15);
@@ -130,6 +147,12 @@ export async function runForensicsCheck(formData: FormData) {
       weight: handleMatch.kind === "exact" ? "high" : "medium",
     });
   }
+
+  const trace = await tracePromise;
+  const traceSignal = trace?.match
+    ? relationshipSignal(trace.match.originalTitle, trace.match.result)
+    : null;
+  if (traceSignal) signals.push(traceSignal);
 
   const impersonationIndication = analysis
     ? handleMatch && analysis.report.impersonation_indication === "no_clear_indication"
@@ -174,6 +197,8 @@ export async function runForensicsCheck(formData: FormData) {
   if (checkError || !check) {
     throw new Error(checkError?.message ?? "Unable to record the forensics check.");
   }
+
+  await trace?.save(check.id).catch(() => null);
 
   await appendAuditEntry({
     supabase: context.supabase,
