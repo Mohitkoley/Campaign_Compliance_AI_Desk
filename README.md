@@ -138,6 +138,33 @@ Run `npm run graphify:install-hook` to install a local `pre-push` hook. That hoo
 
 ## Growth Features
 
+### Public Content Integrity Monitor
+
+The Public Content Integrity Monitor imports results from configured Apify tasks
+that collect publicly accessible content. It stores a minimized record of the
+post (URL, public handle, caption, media links, public engagement summary and
+timestamps) and creates unassessed claim records for human review. It does not
+profile people, infer coordination or intent, scrape private spaces, or send
+automated reports/takedowns.
+
+Apply migration `0010_public_content_integrity_monitor.sql`, then set:
+
+```bash
+APIFY_API_TOKEN=...
+APIFY_WEBHOOK_SECRET=...
+```
+
+Create a source at `/monitoring` using its Apify task ID. Configure the task's
+successful-run webhook to `POST /api/apify/webhook`, include `Authorization:
+Bearer <APIFY_WEBHOOK_SECRET>`, and ensure its payload supplies `actorTaskId`
+and `defaultDatasetId`. The app retrieves that dataset with its server-only
+token and accepts only configured, active tasks.
+
+For the first source, use the maintained
+[`apify/facebook-posts-scraper`](https://apify.com/apify/facebook-posts-scraper)
+Actor. Its task input and webhook setup are in
+[`docs/APIFY_FACEBOOK_MONITOR.md`](docs/APIFY_FACEBOOK_MONITOR.md).
+
 ### Vernacular analysis
 
 Images, PDFs, audio, and video are read before compliance reasoning: on-screen

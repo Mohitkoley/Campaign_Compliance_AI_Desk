@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   FilePlus2,
   FolderSearch,
+  Radio,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -32,6 +33,7 @@ const navItems = [
   { href: "/reports", label: "Reports", icon: BarChart3 },
   { href: "/help", label: "Help", icon: BookOpen },
   { href: "/evidence", label: "Evidence", icon: FolderSearch },
+  { href: "/monitoring", label: "Public Monitor", icon: Radio },
   { href: "/vault", label: "Vault", icon: Archive },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
