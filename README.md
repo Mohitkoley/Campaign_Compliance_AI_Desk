@@ -62,6 +62,15 @@ npm run dev
 
 Open `http://localhost:3000`.
 
+## WebMCP readiness
+
+The authenticated workspace progressively exposes native [WebMCP](https://developer.chrome.com/docs/ai/webmcp/imperative-api) tools in supporting browsers. Browsers without WebMCP continue to work normally.
+
+- `open_compliance_section` opens an allowed workspace section without modifying data.
+- `get_dashboard_overview` is available only on the dashboard and returns the visible metrics and recent-creative statuses. Its output is marked as untrusted content because creative metadata can be user- or externally supplied.
+
+No tool creates, changes, deletes, publishes, or certifies compliance records. Those workflows remain in the regular UI so that human review and confirmation stay explicit. For a production rollout, enroll the deployed origin in Chrome's WebMCP origin trial while the API remains experimental.
+
 ## Desktop Wrapper
 
 This repo also includes an Electrobun desktop wrapper. It opens the live Next.js app in a native desktop window so server actions, Supabase SSR, cookies, redirects, and dynamic pages continue to run through the web app.

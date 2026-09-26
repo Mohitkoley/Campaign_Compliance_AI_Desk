@@ -54,6 +54,21 @@ export default async function SettingsPage() {
         </section>
 
         <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
+          <h2 className="text-lg font-semibold">Team</h2>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">
+            {context.profile.role === "admin"
+              ? "Invite colleagues to this workspace, set what each person can do, and remove people who no longer need access."
+              : "See who else is in this workspace. Ask an admin to invite people or change roles."}
+          </p>
+          <Link
+            href="/settings/team"
+            className="mt-4 inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-surface-strong"
+          >
+            {context.profile.role === "admin" ? "Manage team" : "View team"}
+          </Link>
+        </section>
+
+        <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
           <h2 className="text-lg font-semibold">Intake and alerts</h2>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             Register WhatsApp senders so the team can forward creatives from the

@@ -18,6 +18,13 @@ export async function signUp(page: Page, account: E2eAccount) {
   await page.getByPlaceholder("Email").last().fill(account.email);
   await page.getByPlaceholder("Password").last().fill(account.password);
   await page.getByRole("button", { name: "Create account" }).click();
+
+  // A new account starts on the welcome screen with no workspace.
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.getByPlaceholder("e.g. Pune district campaign cell").fill(`${account.fullName} workspace`);
+  await page.getByRole("button", { name: "Create workspace" }).click();
+  await expect(page).toHaveURL(/\/settings\/team\?welcome=1$/);
+  await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 

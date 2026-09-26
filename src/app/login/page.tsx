@@ -4,13 +4,20 @@ import { ShieldCheck } from "lucide-react";
 import { SubmitButton } from "@/components/form-controls";
 import { SetupNotice } from "@/components/setup-notice";
 import { getCurrentUserContext } from "@/lib/auth";
+import { safeNextPath } from "@/lib/team";
 import { signIn, signUp } from "./actions";
 import { PasswordField } from "./password-field";
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{
+    error?: string;
+    next?: string;
+    email?: string;
+    mode?: string;
+    notice?: string;
+  }>;
 }) {
   const context = await getCurrentUserContext();
   const params = await searchParams;
@@ -19,9 +26,75 @@ export default async function LoginPage({
     return <SetupNotice />;
   }
 
+  const next = safeNextPath(params.next);
+  const email = params.email ?? "";
+  const fromInvite = next?.startsWith("/invite/") ?? false;
+
   if (context.user) {
-    redirect("/dashboard");
+    redirect(next ?? "/dashboard");
   }
+
+  const signInForm = (
+    <div key="signin">
+      <h2 className="text-2xl font-semibold">Sign in</h2>
+      <form action={signIn} className="mt-4 space-y-4">
+        {next ? <input type="hidden" name="next" value={next} /> : null}
+        <input
+          required
+          type="email"
+          name="email"
+          defaultValue={email}
+          placeholder="Email"
+          className="w-full rounded-md border border-border bg-background px-3 py-2"
+        />
+        <PasswordField name="password" placeholder="Password" />
+        <SubmitButton
+          pendingLabel="Signing in..."
+          className="w-full rounded-md bg-accent px-4 py-2 font-semibold text-accent-foreground"
+        >
+          Sign in
+        </SubmitButton>
+      </form>
+    </div>
+  );
+
+  const signUpForm = (
+    <div key="signup">
+      <h2 className="text-2xl font-semibold">Create account</h2>
+      <form action={signUp} className="mt-4 space-y-4">
+        {next ? <input type="hidden" name="next" value={next} /> : null}
+        <input
+          required
+          name="full_name"
+          placeholder="Full name"
+          className="w-full rounded-md border border-border bg-background px-3 py-2"
+        />
+        <input
+          required
+          type="email"
+          name="email"
+          defaultValue={email}
+          placeholder="Email"
+          className="w-full rounded-md border border-border bg-background px-3 py-2"
+        />
+        <PasswordField name="password" minLength={8} placeholder="Password" />
+        <SubmitButton
+          pendingLabel="Creating account..."
+          className="w-full rounded-md border border-border px-4 py-2 font-semibold"
+        >
+          Create account
+        </SubmitButton>
+      </form>
+      {!fromInvite ? (
+        <p className="mt-3 text-xs leading-5 text-muted-foreground">
+          Joining an existing team? Use the email address your invitation was
+          sent to, and you will be able to join it right after.
+        </p>
+      ) : null}
+    </div>
+  );
+
+  const forms = params.mode === "signup" ? [signUpForm, signInForm] : [signInForm, signUpForm];
 
   return (
     <main className="grid min-h-screen bg-background lg:grid-cols-[1fr_520px]">
@@ -67,55 +140,21 @@ export default async function LoginPage({
             </div>
           ) : null}
 
-          <div>
-            <h2 className="text-2xl font-semibold">Sign in</h2>
-            <form action={signIn} className="mt-4 space-y-4">
-              <input
-                required
-                type="email"
-                name="email"
-                placeholder="Email"
-                className="w-full rounded-md border border-border bg-background px-3 py-2"
-              />
-              <PasswordField name="password" placeholder="Password" />
-              <SubmitButton
-                pendingLabel="Signing in..."
-                className="w-full rounded-md bg-accent px-4 py-2 font-semibold text-accent-foreground"
-              >
-                Sign in
-              </SubmitButton>
-            </form>
-          </div>
+          {params.notice === "confirm_email" ? (
+            <div className="rounded-md border border-border bg-surface-strong p-3 text-sm leading-6">
+              Account created. Check {email ? <strong>{email}</strong> : "your inbox"} for a
+              confirmation link, follow it, then sign in below
+              {fromInvite ? " to accept your invitation" : ""}.
+            </div>
+          ) : fromInvite ? (
+            <div className="rounded-md border border-border bg-surface-strong p-3 text-sm leading-6">
+              Sign in or create an account{email ? <> with <strong>{email}</strong></> : null} to
+              accept your invitation.
+            </div>
+          ) : null}
 
-          <div className="border-t border-border pt-8">
-            <h2 className="text-2xl font-semibold">Create account</h2>
-            <form action={signUp} className="mt-4 space-y-4">
-              <input
-                required
-                name="full_name"
-                placeholder="Full name"
-                className="w-full rounded-md border border-border bg-background px-3 py-2"
-              />
-              <input
-                required
-                type="email"
-                name="email"
-                placeholder="Email"
-                className="w-full rounded-md border border-border bg-background px-3 py-2"
-              />
-              <PasswordField
-                name="password"
-                minLength={8}
-                placeholder="Password"
-              />
-              <SubmitButton
-                pendingLabel="Creating account..."
-                className="w-full rounded-md border border-border px-4 py-2 font-semibold"
-              >
-                Create account
-              </SubmitButton>
-            </form>
-          </div>
+          {forms[0]}
+          <div className="border-t border-border pt-8">{forms[1]}</div>
         </div>
       </section>
     </main>

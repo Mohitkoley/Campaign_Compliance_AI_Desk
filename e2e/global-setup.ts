@@ -12,22 +12,37 @@ import {
 } from "./helpers/env";
 import { authDir, e2eStatePath, type E2eAccount, type E2eState } from "./helpers/state";
 
-async function profileForUser(
+/**
+ * Sign-up no longer creates a workspace (see migration 0009), so each seeded
+ * user gets one here, with the user as its admin, as the welcome screen would.
+ */
+async function createWorkspaceFor(
   supabase: SupabaseClient,
   userId: string,
+  account: E2eAccount,
 ) {
-  for (let attempt = 0; attempt < 10; attempt += 1) {
-    const { data } = await supabase
-      .from("profiles")
-      .select("id, organization_id")
-      .eq("id", userId)
-      .maybeSingle<{ id: string; organization_id: string }>();
+  const { data: organization, error } = await supabase
+    .from("organizations")
+    .insert({ name: `${account.fullName} workspace`, organization_type: "other", created_by: userId })
+    .select("id")
+    .single<{ id: string }>();
 
-    if (data) return data;
-    await new Promise((resolve) => setTimeout(resolve, 300));
+  if (error || !organization) {
+    throw new Error(`Unable to create E2E workspace for ${account.email}: ${error?.message}`);
   }
 
-  return null;
+  const { error: profileError } = await supabase.from("profiles").insert({
+    id: userId,
+    organization_id: organization.id,
+    full_name: account.fullName,
+    role: "admin",
+  });
+
+  if (profileError) {
+    throw new Error(`Unable to create E2E profile for ${account.email}: ${profileError.message}`);
+  }
+
+  return organization.id;
 }
 
 async function createConfirmedUser(account: E2eAccount) {
@@ -52,19 +67,12 @@ async function createConfirmedUser(account: E2eAccount) {
   }
 
   const userId = data.user?.id ?? null;
-  const profile = userId ? await profileForUser(supabase, userId) : null;
-
-  if (profile) {
-    await supabase
-      .from("profiles")
-      .update({ full_name: account.fullName })
-      .eq("id", profile.id);
-  }
+  const organizationId = userId ? await createWorkspaceFor(supabase, userId, account) : null;
 
   return {
     ...account,
     userId,
-    organizationId: profile?.organization_id ?? null,
+    organizationId,
   };
 }
 

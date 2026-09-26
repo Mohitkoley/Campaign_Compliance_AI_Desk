@@ -69,7 +69,7 @@ export function ruleMatches(rule: NotificationRule, payload: DispatchPayload) {
   return meetsRiskThreshold(payload.riskLevel, rule.min_risk_level);
 }
 
-async function sendEmail({
+export async function sendEmail({
   destination,
   subject,
   body,

@@ -21,6 +21,7 @@ import {
 
 import { signOut } from "@/actions/auth";
 import { SubmitButton } from "@/components/form-controls";
+import { WebMcpTools } from "@/components/webmcp-tools";
 import type { Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -45,12 +46,22 @@ export function AppShell({
   active: _active,
   isPlatformAdmin = false,
   topBarControls,
+  webMcpDashboard,
 }: {
   children: React.ReactNode;
   profile: Profile;
   active?: string;
   isPlatformAdmin?: boolean;
   topBarControls?: React.ReactNode;
+  webMcpDashboard?: {
+    metrics: {
+      creatives: number;
+      highRiskReports: number;
+      mcmcItems: number;
+      evidenceReports: number;
+    };
+    recentCreatives: Array<{ title: string; status: string }>;
+  };
 }) {
   const pathname = usePathname();
   const active = _active ?? pathname;
@@ -64,6 +75,10 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <WebMcpTools
+        dashboard={webMcpDashboard}
+        isPlatformAdmin={isPlatformAdmin}
+      />
       {/* Mobile backdrop overlay */}
       {sidebarOpen && (
         <div

@@ -55,7 +55,23 @@ export default async function DashboardPage() {
   ).length;
 
   return (
-    <AppShell profile={context.profile} isPlatformAdmin={context.isPlatformAdmin} active="/dashboard">
+    <AppShell
+      profile={context.profile}
+      isPlatformAdmin={context.isPlatformAdmin}
+      active="/dashboard"
+      webMcpDashboard={{
+        metrics: {
+          creatives: creativesResult.count ?? creatives.length,
+          highRiskReports: highRiskCount,
+          mcmcItems: mcmcResult.count ?? 0,
+          evidenceReports: evidenceResult.count ?? 0,
+        },
+        recentCreatives: creatives.slice(0, 6).map((creative) => ({
+          title: creative.title ?? "Untitled creative",
+          status: creative.status,
+        })),
+      }}
+    >
       <div className="flex flex-col gap-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
