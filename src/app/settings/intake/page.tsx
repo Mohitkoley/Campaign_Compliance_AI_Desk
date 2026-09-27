@@ -255,6 +255,20 @@ NEXT_PUBLIC_APP_URL=${appBaseUrl() ?? "https://your-deployment"}`}
               </select>
             </label>
             <label className="block">
+              <span className="text-sm font-medium">Event</span>
+              <select
+                name="event_type"
+                defaultValue="analysis_completed"
+                className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2"
+              >
+                <option value="analysis_completed">Creative analysis completed</option>
+                <option value="forensics_completed">Forensics check completed</option>
+                <option value="monitoring_match_detected">Repeated public content detected</option>
+                <option value="monitoring_incident_opened">Incident opened</option>
+                <option value="monitoring_incident_escalated">Incident escalated</option>
+              </select>
+            </label>
+            <label className="block">
               <span className="text-sm font-medium">Destination</span>
               <input
                 required

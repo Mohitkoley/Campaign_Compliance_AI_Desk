@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 
 import {
   fetchApifyDataset,
@@ -6,6 +7,9 @@ import {
   normalizeApifyItem,
   type ApifyWebhookPayload,
 } from "@/lib/monitoring/apify";
+import { captionHash, normalizeCaption, recordRepeatCandidates } from "@/lib/monitoring/repeat-detection";
+import { extractClaimIntelligence, suggestVerdictMatches } from "@/lib/monitoring/claim-intelligence";
+import { dispatchNotifications } from "@/lib/notifications/dispatch";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +58,38 @@ export async function POST(request: NextRequest) {
     .maybeSingle<MonitoringSource>();
   if (!source) return NextResponse.json({ ignored: "unregistered_task" });
 
-  const items = await fetchApifyDataset(resource.defaultDatasetId);
+  const { data: existingRun } = await admin
+    .from("monitoring_ingestion_runs")
+    .select("id, status")
+    .eq("organization_id", source.organization_id)
+    .eq("dataset_id", resource.defaultDatasetId)
+    .maybeSingle<{ id: string; status: string }>();
+  if (existingRun) return NextResponse.json({ ignored: "duplicate_dataset", status: existingRun.status });
+
+  const { data: ingestionRun, error: ingestionRunError } = await admin
+    .from("monitoring_ingestion_runs")
+    .insert({
+      organization_id: source.organization_id,
+      monitoring_source_id: source.id,
+      actor_task_id: resource.actorTaskId,
+      dataset_id: resource.defaultDatasetId,
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (ingestionRunError || !ingestionRun) {
+    if (ingestionRunError?.code === "23505") return NextResponse.json({ ignored: "duplicate_dataset" });
+    Sentry.captureException(ingestionRunError ?? new Error("Unable to create monitoring ingestion run"));
+    return new NextResponse("Unable to create ingestion run.", { status: 503 });
+  }
+
+  let items: unknown[];
+  try {
+    items = await fetchApifyDataset(resource.defaultDatasetId);
+  } catch (error) {
+    Sentry.captureException(error, { tags: { subsystem: "apify-monitoring", operation: "fetch_dataset" } });
+    await admin.from("monitoring_ingestion_runs").update({ status: "failed", error_message: error instanceof Error ? error.message : "Dataset fetch failed", completed_at: new Date().toISOString() }).eq("id", ingestionRun.id);
+    return new NextResponse("Unable to fetch Apify dataset.", { status: 502 });
+  }
   // Retention is enforced on every successful import. Only the minimized
   // observation records are removed; the append-only audit event remains as a
   // record that the scheduled retention policy ran.
@@ -72,9 +107,14 @@ export async function POST(request: NextRequest) {
     .eq("monitoring_source_id", source.id)
     .lt("observed_at", cutoff);
   let stored = 0;
+  let claimsExtracted = 0;
+  let matchesFound = 0;
+  let verdictSuggestions = 0;
   for (const item of items) {
     const normalized = normalizeApifyItem(item);
     if (!normalized) continue;
+    const normalizedCaption = normalizeCaption(normalized.caption);
+    const normalizedCaptionHash = captionHash(normalizedCaption);
     const { data: content, error } = await admin
       .from("observed_public_content")
       .upsert(
@@ -87,6 +127,8 @@ export async function POST(request: NextRequest) {
           public_handle: normalized.publicHandle,
           content_type: normalized.contentType,
           caption: normalized.caption,
+          caption_normalized: normalizedCaption,
+          caption_hash: normalizedCaptionHash,
           media_urls: normalized.mediaUrls,
           engagement_summary: normalized.engagementSummary,
           source_metadata: normalized.sourceMetadata,
@@ -99,17 +141,59 @@ export async function POST(request: NextRequest) {
       .single();
     if (error || !content) continue;
 
-    // A captured caption is a candidate claim, never a verdict. The UI forces
-    // a human reviewer to select the final assessment and record sources.
-    if (normalized.caption) {
-      await admin.from("public_content_claims").upsert(
+    const matches = await recordRepeatCandidates({
+      supabase: admin,
+      organizationId: source.organization_id,
+      contentId: content.id,
+      normalizedCaption,
+      normalizedCaptionHash,
+      sourceUrl: normalized.sourceUrl,
+    }).catch(() => []);
+    matchesFound += matches.length;
+
+    for (const match of matches) {
+      await dispatchNotifications({
+        supabase: admin,
+        organizationId: source.organization_id,
+        eventType: "monitoring_match_detected",
+        payload: {
+          subject: `Repeated public content detected: ${source.platform}`,
+          body: [
+            `Method: ${match.match_method.replaceAll("_", " ")}`,
+            `Similarity: ${Math.round(match.score * 100)}%`,
+            "A reviewer must confirm the relationship before adding it to an incident.",
+          ].join("\n"),
+          entityType: "observed_public_content",
+          entityId: content.id,
+          riskLevel: match.match_method.startsWith("exact") ? "high" : "medium",
+          categories: ["public_content_repeat"],
+        },
+      });
+    }
+
+    // Extraction identifies a potentially checkable statement and priority; it
+    // does not assess truth, intent, or who is responsible for publishing it.
+    const intelligence = normalized.caption ? extractClaimIntelligence(normalized.caption) : null;
+    if (intelligence) {
+      claimsExtracted += 1;
+      const { data: claim } = await admin.from("public_content_claims").upsert(
         {
           organization_id: source.organization_id,
           observed_content_id: content.id,
-          claim_text: normalized.caption,
+          claim_text: intelligence.claimText,
+          claim_subject: intelligence.claimSubject,
+          claim_type: intelligence.claimType,
+          checkworthiness_score: intelligence.checkworthinessScore,
+          claim_extraction: intelligence.explanation,
         },
-        { onConflict: "observed_content_id,claim_text", ignoreDuplicates: true },
-      );
+        { onConflict: "observed_content_id,claim_text" },
+      ).select("id").maybeSingle<{ id: string }>();
+      if (claim) {
+        const suggestions = await suggestVerdictMatches({
+          supabase: admin, organizationId: source.organization_id, claimId: claim.id, intelligence,
+        }).catch(() => []);
+        verdictSuggestions += suggestions.length;
+      }
     }
     stored += 1;
   }
@@ -125,9 +209,17 @@ export async function POST(request: NextRequest) {
       dataset_id: resource.defaultDatasetId,
       items_received: items.length,
       items_stored: stored,
+      repeat_matches_found: matchesFound,
+      verdict_match_suggestions: verdictSuggestions,
       expired_items_deleted: expired ?? 0,
     },
   });
 
-  return NextResponse.json({ received: items.length, stored });
+  await admin.from("monitoring_ingestion_runs").update({
+    status: "completed", items_received: items.length, items_stored: stored,
+    claims_extracted: claimsExtracted, repeat_matches_found: matchesFound,
+    verdict_suggestions: verdictSuggestions, completed_at: new Date().toISOString(),
+  }).eq("id", ingestionRun.id);
+
+  return NextResponse.json({ received: items.length, stored, verdictSuggestions });
 }

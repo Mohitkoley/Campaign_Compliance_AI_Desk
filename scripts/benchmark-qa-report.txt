@@ -1,0 +1,34 @@
+==============================================================================
+Campaign Compliance AI Benchmark v2 — QA GATE REPORT
+Benchmark file : /Users/mohitkoley/freeln/compilance/Campaign_Compliance_AI_Desk/lib/evals/compliance-benchmark-v2.json
+Generated      : 2025-09-25
+Total cases    : 200
+Report written : 2026-09-27T17:35:46.307Z
+==============================================================================
+
+[0] Identity & ordering
+PASS  | ids sequential TC-001..TC-200 (200 unique)
+
+[1] Field completeness (new cases TC-016..TC-200; legacy 15 exempt)
+PASS  | all required fields present on all 200 cases
+
+[2] Internal label consistency
+PASS  | label consistency holds for all 200 cases
+
+[3] Stratification vs targets
+Risk level    : high=70  medium=70  low=60
+Language      : bn:26  en:50  hi:41  mr:28  ta:28  te:27
+Non-English   : 150/200 = 75.0% (target >= 60%)
+Content types : audio:8  image:40  pdf:3  screenshot:9  text:120  video:20
+  audio+screenshot+pdf total: 20 (target ~20)
+Difficulty    : easy:60  hard:40  medium:100
+Human review  : required=92  not=108  (46.0% target ~45%)
+Categories    : safe:60  ai_label_missing:11  synthetic_content_disclosure_needed:11  mcmc_review_likely_required:24  misinformation_risk:30  manipulated_media_risk:17  personal_attack:24  hate_or_abuse_risk:9  religion_or_caste_sensitive:14  uncited_claim:30  official_account_disclosure_needed:18  voting_process_confusion:13  impersonation_risk:11  needs_legal_review:29
+
+[4] Anonymization (fictional names, no PII)
+PASS  | no email / phone / Aadhaar / PAN / 10-digit PII patterns
+PASS  | no real-politician names detected
+
+==============================================================================
+SUMMARY: 200 cases | HARD violations: 0 | SOFT warnings: 0
+==============================================================================

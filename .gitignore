@@ -63,3 +63,8 @@ next-env.d.ts
 
 .graphify_python
 .graphify_root
+
+eval-output/
+
+# Sentry Config File
+.env.sentry-build-plugin

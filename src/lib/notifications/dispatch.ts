@@ -20,7 +20,10 @@ export type NotificationChannel = "email" | "whatsapp" | "webhook";
 export type NotificationEvent =
   | "analysis_completed"
   | "forensics_completed"
-  | "weekly_digest";
+  | "weekly_digest"
+  | "monitoring_match_detected"
+  | "monitoring_incident_opened"
+  | "monitoring_incident_escalated";
 
 export type NotificationRule = {
   id: string;

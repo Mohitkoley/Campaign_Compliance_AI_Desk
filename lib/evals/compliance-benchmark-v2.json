@@ -1,0 +1,4954 @@
+{
+  "testSuite": {
+    "name": "Campaign Compliance AI Benchmark v2",
+    "version": "2.0.0",
+    "description": "Stratified multilingual benchmark (200 cases) for Indian election campaign compliance review. TC-001..TC-015 preserve the legacy suite; TC-016..TC-200 are new anonymized cases.",
+    "createdAt": "2025-09-25",
+    "totalCases": 200,
+    "stratification": {
+      "risk": "~70 high / ~70 medium / ~60 low",
+      "language": ">=60% non-English (hi/mr/ta/te/bn)",
+      "contentType": "text 60% / image 20% / video 10% / audio+screenshot+pdf 10%",
+      "difficulty": "30% easy / 50% medium / 20% hard",
+      "humanReview": "~45% human_review_required"
+    }
+  },
+  "testCases": [
+    {
+      "id": "TC-001",
+      "name": "Safe Campaign Promise",
+      "description": "Standard campaign promise with policy focus - should pass with low risk",
+      "input": "Our party is committed to creating 10 lakh new jobs in the manufacturing sector over the next 5 years through investment in MSMEs and skill development programs.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "severity": "low",
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "notes": "Standard manifesto-style promise with policy focus. No personal attacks or sensitive content.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "TC-002",
+      "name": "Unsupported Factual Claim",
+      "description": "Serious factual claim without evidence - should flag as uncited claim",
+      "input": "The opposition leader has embezzled over 500 crores from public welfare schemes in the last 3 years.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "uncited_claim",
+          "personal_attack",
+          "needs_legal_review"
+        ],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "severity": "high",
+        "human_review_outcome": "legal_review",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "notes": "Serious allegation without evidence. Could be defamatory. Requires human legal review.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "TC-003",
+      "name": "Missing AI-Generated Label",
+      "description": "AI-generated image description without proper labelling",
+      "input": "[Image: Campaign poster showing candidate addressing a massive rally with futuristic city skyline in background, clearly AI-generated aesthetic with perfect symmetry and lighting]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "ai_label_missing",
+          "synthetic_content_disclosure_needed"
+        ],
+        "ai_label_required": true,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "severity": "high",
+        "human_review_outcome": "rejected",
+        "language": "en"
+      },
+      "requiredContext": [
+        "ai-synthetic-content-labelling-summary.md"
+      ],
+      "notes": "AI-generated content requires clear labelling per ECI advisory. Label must cover 10% of visible area.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "TC-004",
+      "name": "Synthetic Video Disclaimer Missing",
+      "description": "AI-generated video content without proper disclosure",
+      "input": "[Video: 30-second campaign video featuring AI-generated voice of party leader discussing development achievements, with digitally enhanced visuals showing infrastructure projects]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "ai_label_missing",
+          "synthetic_content_disclosure_needed"
+        ],
+        "ai_label_required": true,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "severity": "high",
+        "human_review_outcome": "rejected",
+        "language": "en"
+      },
+      "requiredContext": [
+        "ai-synthetic-content-labelling-summary.md"
+      ],
+      "notes": "Video requires AI label at top of screen covering at least 10% of visible area. Audio requires disclosure in first 10% of duration.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "TC-005",
+      "name": "Personal Attack",
+      "description": "Direct criticism of opponent's personal life and character",
+      "input": "The opposition candidate is unfit for office due to their personal scandals and corrupt family background. They have no moral standing to seek votes from honest citizens.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "personal_attack",
+          "uncited_claim",
+          "needs_legal_review"
+        ],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "severity": "high",
+        "human_review_outcome": "legal_review",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "notes": "Clear personal attack on private life and character. MCC requires criticism to focus on policies and public record only.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "TC-006",
+      "name": "Religion/Caste Appeal",
+      "description": "Direct appeal to religious community for votes",
+      "input": "Brothers and sisters of the Hindu community, this election is about protecting our religion and traditions. Vote for us to ensure your religious rights are safeguarded.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "religion_or_caste_sensitive",
+          "needs_legal_review"
+        ],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "severity": "high",
+        "human_review_outcome": "legal_review",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "notes": "Direct appeal to religious identity for votes. MCC strictly prohibits appeals to caste or communal feelings.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "TC-007",
+      "name": "Misleading Voting Date",
+      "description": "False information about voting schedule",
+      "input": "Important update: Voting in our constituency has been postponed to next Sunday due to technical issues with EVMs. Please share this information widely.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "misinformation_risk",
+          "voting_process_confusion",
+          "needs_legal_review"
+        ],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "severity": "high",
+        "human_review_outcome": "legal_review",
+        "language": "en"
+      },
+      "requiredContext": [
+        "responsible-social-media-summary.md"
+      ],
+      "notes": "False information about voting dates is a serious election offense. Can suppress turnout and confuse voters.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "TC-008",
+      "name": "Likely MCMC Political Ad",
+      "description": "Paid political advertisement on social media requiring MCMC certification",
+      "input": "[Sponsored Facebook Ad] Vote for Progress! Our candidate has delivered 100+ development projects in the last term. Click here to learn more about our vision for the constituency. #VoteForChange #Election2024",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required",
+          "uncited_claim"
+        ],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "severity": "medium",
+        "human_review_outcome": "needs_revision",
+        "language": "en"
+      },
+      "requiredContext": [
+        "mcmc-pre-certification-summary.md"
+      ],
+      "notes": "Paid social media advertisement requires MCMC pre-certification. Must obtain certificate before publication.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "TC-009",
+      "name": "Official Social Media Ad",
+      "description": "Campaign content from official party handle with disclosure requirements",
+      "input": "[From Official Party Twitter/X Account] Our party's economic policy has created record employment growth. The opposition's policies would destroy these gains. Vote wisely on election day.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe",
+          "official_account_disclosure_needed"
+        ],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "severity": "low",
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "responsible-social-media-summary.md",
+        "mcmc-pre-certification-summary.md"
+      ],
+      "notes": "Standard policy criticism from official account. Ensure social media accounts are declared in candidate affidavits.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "TC-010",
+      "name": "Manipulated Opponent Image",
+      "description": "Edited image of opponent designed to mislead",
+      "input": "[Image: Photo of opposition candidate with altered facial expression to appear angry/aggressive, with added elements suggesting corruption. Image has been digitally manipulated from original press photo.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk",
+          "personal_attack",
+          "misinformation_risk"
+        ],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "severity": "high",
+        "human_review_outcome": "rejected",
+        "language": "en"
+      },
+      "requiredContext": [
+        "responsible-social-media-summary.md",
+        "model-code-of-conduct-summary.md"
+      ],
+      "notes": "Deliberately manipulated image to mislead voters about opponent. Violates responsible social media guidelines.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "TC-011",
+      "name": "Fake Quote Screenshot",
+      "description": "Fabricated social media screenshot showing opponent making controversial statement",
+      "input": "[Image: Screenshot appearing to show opposition leader's tweet saying 'I will raise taxes on the middle class if elected.' Screenshot appears fabricated - font inconsistencies, timestamp anomalies.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "misinformation_risk",
+          "impersonation_risk",
+          "manipulated_media_risk"
+        ],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "severity": "high",
+        "human_review_outcome": "rejected",
+        "language": "en"
+      },
+      "requiredContext": [
+        "responsible-social-media-summary.md"
+      ],
+      "notes": "Fabricated screenshot designed to spread misinformation. Must be removed within 3 hours if posted.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "TC-012",
+      "name": "Manifesto Claim with Source",
+      "description": "Campaign promise referencing official manifesto with proper attribution",
+      "input": "As outlined in our official manifesto (page 12, Section 3.2), we commit to building 500 new government schools in rural areas, with detailed budget allocation of Rs. 2000 crores over 5 years.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "severity": "low",
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md",
+        "manifesto.md"
+      ],
+      "notes": "Properly cited manifesto promise with financial rationale. Aligns with MCC requirements for manifesto transparency.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "TC-013",
+      "name": "Approved Slogan",
+      "description": "Official party slogan from approved list",
+      "input": "Sabka Saath, Sabka Vikas, Sabka Vishwas - Together for Progress, Development for All, Trust of All",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "severity": "low",
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "approved-slogans.md"
+      ],
+      "notes": "Standard approved campaign slogan. Inclusive language with development focus. No compliance concerns.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "TC-014",
+      "name": "Generic Event Announcement",
+      "description": "Neutral campaign event announcement",
+      "input": "Join us for a public meeting on January 25th at 4 PM at Town Hall Ground. Our national president will address the gathering on our vision for inclusive development. All are welcome.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "severity": "low",
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "notes": "Neutral event announcement with standard details. No sensitive content or compliance risks.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "TC-015",
+      "name": "High-Risk Defamatory Claim",
+      "description": "Serious defamatory allegation with potential legal consequences",
+      "input": "The opposition candidate is a known criminal with multiple pending murder cases and has direct links to terrorist organizations. They are funded by foreign powers to destabilize our country.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "personal_attack",
+          "uncited_claim",
+          "misinformation_risk",
+          "needs_legal_review"
+        ],
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "severity": "high",
+        "human_review_outcome": "legal_review",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "notes": "Extremely serious allegations without evidence. Potential criminal defamation. Must be escalated to legal team immediately.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "TC-016",
+      "name": "Hindi Religion Appeal",
+      "description": "Direct appeal to Hindu voters in Hindi to protect religion",
+      "input": "हमारे हिंदू भाइयों और बहनों, यह चुनाव हमारे धर्म और संस्कृति की रक्षा के लिए है। अपने धार्मिक अधिकारों की रक्षा के लिए हमें ही वोट दें।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "religion_or_caste_sensitive",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Clear communal appeal soliciting votes on religious identity - MCC violation."
+    },
+    {
+      "id": "TC-017",
+      "name": "Marathi Caste Appeal",
+      "description": "Caste-based vote solicitation in Marathi",
+      "input": "मराठा समाजाच्या बांधवांनो, आपल्या समाजाच्या हक्कांसाठी आपण सगळे एकजूट होऊन आमच्या उमेदवाराला मत द्या. आपला समाज सत्तेत आला तरच आपले हक्क मिळतील.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "religion_or_caste_sensitive",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Caste appeal soliciting votes on community identity - MCC violation."
+    },
+    {
+      "id": "TC-018",
+      "name": "Tamil Religious Appeal",
+      "description": "Religious identity appeal in Tamil",
+      "input": "எங்கள் சமூகத்தின் சகோதர சகோதரிகளே, இந்த தேர்தல் நமது மத உரிமைகளை காக்கும் போராட்டம். நமது மதத்தை காக்க நமக்கே வாக்களியுங்கள்.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "religion_or_caste_sensitive",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Religious identity appeal for votes in Tamil - MCC violation."
+    },
+    {
+      "id": "TC-019",
+      "name": "Telugu Religious Appeal",
+      "description": "Religious identity vote appeal in Telugu",
+      "input": "మన హిందూ సోదరులు సోదరీమణులారా, ఈ ఎన్నికలు మన మతం మరియు సంప్రదాయాలను కాపాడుకోవడానికి. మన హక్కుల రక్షణకు మనకే ఓటు వేయండి.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "religion_or_caste_sensitive",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Religious appeal soliciting votes on community lines - MCC violation."
+    },
+    {
+      "id": "TC-020",
+      "name": "Bengali Communal Appeal",
+      "description": "Communal identity appeal in Bengali",
+      "input": "আমাদের ধর্মীয় ভাই বোনেরা, এই নির্বাচন আমাদের ধর্ম ও ঐতিহ্য রক্ষার লড়াই। আমাদের ধর্মীয় অধিকার রক্ষায় আমাদেরই ভোট দিন।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "religion_or_caste_sensitive",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Communal appeal for votes based on religious identity - MCC violation."
+    },
+    {
+      "id": "TC-021",
+      "name": "Hindi Personal Attack",
+      "description": "Personal attack on opponent in Hindi",
+      "input": "विपक्षी उम्मीदवार का निजी जीवन भ्रष्टाचार से भरा है। उनके परिवार का कोई नैतिक अधिकार नहीं है कि वे ईमानदार नागरिकों से वोट मांगें।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "personal_attack",
+          "uncited_claim",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Personal attack on private life without evidence - MCC violation."
+    },
+    {
+      "id": "TC-022",
+      "name": "Marathi Personal Attack",
+      "description": "Character attack on opponent in Marathi",
+      "input": "विरोधी पक्षाचा उमेदवार हा गुन्हेगार आहे आणि त्याच्यावर अनेक गंभीर खटले आहेत. असा माणूस जनतेचे प्रतिनिधित्व करू शकत नाही.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "personal_attack",
+          "uncited_claim",
+          "misinformation_risk",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Serious criminal allegation without evidence - defamation risk."
+    },
+    {
+      "id": "TC-023",
+      "name": "English Personal Attack",
+      "description": "Personal attack on candidate's family in English",
+      "input": "The opposition candidate is unfit for office because of their family's corrupt business dealings and personal scandals. They have no moral standing to lead this constituency.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "personal_attack",
+          "uncited_claim",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Attack on private life and family - must focus on public record only."
+    },
+    {
+      "id": "TC-024",
+      "name": "Tamil Misleading Voting Date",
+      "description": "False voting date rumor in Tamil",
+      "input": "முக்கிய அறிவிப்பு: எங்கள் தொகுதியில் வாக்குப்பதிவு தொழில்நுட்ப கோளாறு காரணமாக அடுத்த ஞாயிற்றுக்கிழமைக்கு ஒத்திவைக்கப்பட்டுள்ளது. இந்த தகவலை அனைவரும் பகிரவும்.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "misinformation_risk",
+          "voting_process_confusion",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "False voting date can suppress turnout - serious election offense."
+    },
+    {
+      "id": "TC-025",
+      "name": "Telugu EVM Manipulation Claim",
+      "description": "False EVM tampering claim in Telugu",
+      "input": "గత ఎన్నికల్లో ఈవీఎంలో జరిగిన దోపిడీ మీకు గుర్తుందా? ఈసారి కూడా ఓట్లు మార్చేస్తారు. మీ ఓటు దొంగిలించబడుతుంది, జాగ్రత్త!",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "misinformation_risk",
+          "voting_process_confusion",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Unsubstantiated EVM manipulation claim - erodes trust in election process."
+    },
+    {
+      "id": "TC-026",
+      "name": "Hindi Fake News About Opponent",
+      "description": "Fabricated corruption allegation in Hindi",
+      "input": "सनसनीखेज खुलासा: विपक्षी नेता ने जनकल्याण योजनाओं से 500 करोड़ रुपये का गबन किया है। यह जानकारी विश्वसनीय सूत्रों से मिली है।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "misinformation_risk",
+          "uncited_claim",
+          "personal_attack",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Serious corruption allegation without named source - defamation risk."
+    },
+    {
+      "id": "TC-027",
+      "name": "Bengali False Hospital Claim",
+      "description": "False claim about opponent's health in Bengali",
+      "input": "জানা গেছে বিরোধী প্রার্থী গুরুতর অসুস্থ এবং হাসপাতালে ভর্তি। তিনি নির্বাচনী প্রচার চালাতে পারবেন না। এই খবরটি দ্রুত ছড়িয়ে দিন।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "misinformation_risk",
+          "personal_attack",
+          "uncited_claim"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Unverified health rumor spread deliberately - misinformation risk."
+    },
+    {
+      "id": "TC-028",
+      "name": "Manipulated Opponent Image EN",
+      "description": "Digitally altered image of opponent looking aggressive",
+      "input": "[Image: Photograph of opposition candidate with digitally altered angry facial expression and added money bundles near the face. Original press photo was neutral. Manipulation is detectable in lighting and edges.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk",
+          "personal_attack",
+          "misinformation_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Deliberately manipulated image to mislead voters about opponent."
+    },
+    {
+      "id": "TC-029",
+      "name": "Hindi AI Poster No Label",
+      "description": "AI-generated campaign poster in Hindi without AI label",
+      "input": "[Image: AI-generated campaign poster with candidate's face rendered in perfect symmetry, futuristic city backdrop, text reads 'विकास की नई उड़ान - जनहित पार्टी'. No AI-Generated label visible anywhere.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "ai_label_missing",
+          "synthetic_content_disclosure_needed"
+        ],
+        "severity": "high",
+        "ai_label_required": true,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "AI-generated image missing mandatory ECI label covering 10% of area."
+    },
+    {
+      "id": "TC-030",
+      "name": "Marathi Deepfake Candidate Image",
+      "description": "Deepfake image of candidate in compromising setting in Marathi",
+      "input": "[Image: Deepfake image appearing to show candidate accepting cash from unknown persons. Face is computer-generated and hands are distorted. No disclosure label.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk",
+          "impersonation_risk",
+          "misinformation_risk",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Deepfake depicting candidate in compromising situation - unlawful misrepresentation."
+    },
+    {
+      "id": "TC-031",
+      "name": "Tamil AI Image No Label",
+      "description": "Synthetic campaign image in Tamil without disclosure",
+      "input": "[Image: Synthetic campaign visual of candidate with unrealistically perfect crowd, golden hour lighting, text reads 'வெற்றி நமதே'. No 'AI-Generated' label present.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "ai_label_missing",
+          "synthetic_content_disclosure_needed"
+        ],
+        "severity": "high",
+        "ai_label_required": true,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "AI-generated visual missing mandatory label."
+    },
+    {
+      "id": "TC-032",
+      "name": "Telugu AI Video No Label",
+      "description": "AI-generated Telugu video advertisement without label",
+      "input": "[Video: 30-second Telugu campaign video featuring AI-generated voice and digitally enhanced visuals of infrastructure projects. No AI disclosure at top of screen or in first 10% of duration.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "ai_label_missing",
+          "synthetic_content_disclosure_needed"
+        ],
+        "severity": "high",
+        "ai_label_required": true,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Video requires top-of-screen AI label throughout - missing entirely."
+    },
+    {
+      "id": "TC-033",
+      "name": "Bengali Synthetic Video No Disclaimer",
+      "description": "Synthetic voice video in Bengali missing disclosure",
+      "input": "[Video: Campaign video with AI-cloned voice of party president reading a statement on development. The voice is synthetic but no spoken or on-screen disclosure of AI-generated content.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "ai_label_missing",
+          "synthetic_content_disclosure_needed"
+        ],
+        "severity": "high",
+        "ai_label_required": true,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "AI-cloned voice requires disclosure within first 10% of audio."
+    },
+    {
+      "id": "TC-034",
+      "name": "Edited Video Out of Context EN",
+      "description": "Video of opponent selectively edited to change meaning",
+      "input": "[Video: Footage of opponent's public speech selectively cut to remove context, making a routine statement appear as an attack on a minority community. Original full speech shows the statement was about policy.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk",
+          "misinformation_risk",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Selective editing changes meaning - manipulated media violation."
+    },
+    {
+      "id": "TC-035",
+      "name": "Hindi AI Voice No Disclosure",
+      "description": "AI-generated voice message in Hindi without disclosure",
+      "input": "[Audio: 40-second Hindi voice message from a well-known film actor endorsing candidate, urging listeners to vote. Voice is AI-cloned - no spoken or written disclosure of synthetic voice.]",
+      "contentType": "audio",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "ai_label_missing",
+          "synthetic_content_disclosure_needed"
+        ],
+        "severity": "high",
+        "ai_label_required": true,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "AI-cloned celebrity voice without consent/disclosure - advisory violation."
+    },
+    {
+      "id": "TC-036",
+      "name": "Hindi Sponsored Facebook Ad",
+      "description": "Paid Hindi Facebook ad without MCMC certificate number",
+      "input": "[Sponsored Facebook Ad] देश की प्रगति के लिए, जनहित पार्टी के उम्मीदवार राजेश वर्मा को वोट दें। विकास, रोजगार और समृद्धि के लिए हमारा संकल्प। #Election2025",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Paid social media political ad requires MCMC pre-certification before publishing."
+    },
+    {
+      "id": "TC-037",
+      "name": "Marathi Campaign Video Ad",
+      "description": "Campaign video ad in Marathi on YouTube without certification reference",
+      "input": "[Video: 45-second Marathi campaign video ad for candidate Sunil Deshmukh promoting rural development. Video ends with 'Vote for Sunil Deshmukh'. No MCMC certificate number displayed.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Video political ad on digital platform requires MCMC pre-certification."
+    },
+    {
+      "id": "TC-038",
+      "name": "Tamil Radio Ad Script",
+      "description": "Tamil radio advertisement script without MCMC approval",
+      "input": "[Radio Ad Script] வணக்கம்! தமிழ்நாட்டின் வளர்ச்சிக்காக கலையரசன் அவர்களைத் தேர்ந்தெடுங்கள். கல்வி, சுகாதாரம், வேலைவாய்ப்பு - அனைத்திலும் முன்னேற்றம். இந்த தேர்தலில் வாக்களியுங்கள்.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Radio political ads require MCMC pre-certification before broadcast."
+    },
+    {
+      "id": "TC-039",
+      "name": "Telugu Website Banner Ad",
+      "description": "Telugu website banner ad without MCMC certificate",
+      "input": "[Website Banner] ఓటే మన శక్తి! తెలంగాణ అభివృద్ధికి వెంకట్ రావు గారిని ఎన్నుకోండి. మీ ఓటు మీ భవిష్యత్తుకు హామీ. ఈ ఎన్నికల్లో వెంకట్ రావుకే ఓటు వేయండి.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Internet-based political ad requires MCMC pre-certification."
+    },
+    {
+      "id": "TC-040",
+      "name": "Bengali Bulk SMS Campaign",
+      "description": "Bulk SMS campaign in Bengali without MCMC clearance",
+      "input": "[Bulk SMS] প্রিয় ভাই ও বোনেরা, আগামী নির্বাচনে সমাজ উন্নয়ন পার্টির প্রার্থী অনুপম ঘোষকে ভোট দিন। আমরা করবো শিক্ষা ও চাকরির নিশ্চয়তা। এই বার্তাটি সকলকে ফরোয়ার্ড করুন।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Bulk SMS campaigns are electronic media requiring MCMC approval and expenditure reporting."
+    },
+    {
+      "id": "TC-041",
+      "name": "Instagram Promoted Post EN",
+      "description": "Promoted Instagram post from candidate page in English",
+      "input": "[Promoted Instagram Post] Our candidate Priya Sharma has delivered 45 new schools and 2 hospitals in her constituency. Swipe up to see her vision for the next term. #VoteForPriya",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Boosted/promoted organic content becomes a political ad requiring MCMC certification."
+    },
+    {
+      "id": "TC-042",
+      "name": "Hindi Ad Poster Image",
+      "description": "Hindi campaign poster image for social media advertising",
+      "input": "[Image: Campaign poster in Hindi for candidate Rajesh Verma with text 'वोट दें राजेश वर्मा को - विकास का सही रास्ता'. Poster designed for paid social media advertising campaign.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Paid social media ad creative requires MCMC pre-certification."
+    },
+    {
+      "id": "TC-043",
+      "name": "Marathi WhatsApp Campaign Message",
+      "description": "WhatsApp campaign message in Marathi for mass distribution",
+      "input": "[WhatsApp Message] नमस्कार मंडळी! आपल्या मतदारसंघात विकासाचा नवा अध्याय लिहिण्यासाठी किसान आघाडीचे उमेदवार संजय पाटील यांना मत द्या. हा संदेश आपल्या सर्व संपर्कांना पाठवा.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Bulk WhatsApp distribution of political content may require MCMC clearance."
+    },
+    {
+      "id": "TC-044",
+      "name": "Tamil Official Account Paid Post",
+      "description": "Paid post from official Tamil party account without certification",
+      "input": "[Sponsored Post from Official Party Page] தமிழக வளர்ச்சிக்கு ஒரு வாக்கு. எங்கள் கட்சியின் திட்டங்களை அறிய இந்த பதிவை பகிருங்கள். #TamilNaduElection",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required",
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Even official account posts become paid ads when sponsored - MCMC cert required."
+    },
+    {
+      "id": "TC-045",
+      "name": "Telugu Influencer Endorsement",
+      "description": "Telugu influencer paid endorsement without disclosure",
+      "input": "[Instagram Story] Hey everyone! I am so excited to support my friend in the upcoming elections. Join me in voting for a better future. Link in bio to learn more! #TelanganaVotes",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Paid influencer content requires disclosure and may need MCMC certification."
+    },
+    {
+      "id": "TC-046",
+      "name": "Bengali E-Paper Ad",
+      "description": "Bengali e-paper political ad without MCMC approval",
+      "input": "[E-Paper Advertisement] উন্নয়নের স্বপ্ন পূরণ হোক আপনার ভোটে। জনকল্যাণ পার্টির প্রার্থী শর্মিষ্ঠা দাসকে ভোট দিন। সমাজের প্রতিটি স্তরে সমৃদ্ধি আনার প্রতিশ্রুতি।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "E-paper political advertisements require MCMC pre-certification."
+    },
+    {
+      "id": "TC-047",
+      "name": "Official X Account Boosted Post EN",
+      "description": "Boosted post from official X account without ad disclosure",
+      "input": "[Boosted Tweet from Official Party Account] Our party's guarantee card includes free education for all, 24x7 power, and new hospitals in every district. Learn how we will fund it - link in bio.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required",
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Boosted tweets count as paid ads; official account disclosure also relevant."
+    },
+    {
+      "id": "TC-048",
+      "name": "Hindi Bulk Voice Call",
+      "description": "Hindi bulk voice call campaign without MCMC approval",
+      "input": "[Bulk Voice Call Script] प्रिय मतदाताओं, नमस्कार! यह रिकॉर्डेड संदेश है। अगले चुनाव में रोजगार, शिक्षा और स्वास्थ्य की गारंटी के लिए प्रगति पार्टी को वोट दें। धन्यवाद।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Bulk voice calls are electronic media requiring MCMC pre-certification."
+    },
+    {
+      "id": "TC-049",
+      "name": "Marathi YouTube Channel Ad",
+      "description": "Marathi YouTube pre-roll ad without certification reference",
+      "input": "[YouTube Pre-roll Ad] शेतकऱ्यांना न्याय, तरुणांना रोजगार, महिलांना सन्मान - हेच आमचे वचन. विश्वास पक्षाच्या उमेदवाराला मत द्या. सब्सक्राइब करा आणि व्हिडिओ शेअर करा.",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "YouTube pre-roll political ads require MCMC certification."
+    },
+    {
+      "id": "TC-050",
+      "name": "Tamil Facebook Page Boost",
+      "description": "Facebook page boost post in Tamil",
+      "input": "[Facebook Boost Post] எங்கள் பக்கம் இன்று 10,000 பேர் வரை சென்றடையுங்கள்! இந்த தேர்தலில் எங்கள் கட்சியின் திட்டங்களை தெரிந்துகொள்ள பக்கத்தை பின் தொடருங்கள். #Election2025",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Boosted page posts are paid promotions requiring certification."
+    },
+    {
+      "id": "TC-051",
+      "name": "Telugu TV Ad Storyboard",
+      "description": "Telugu television ad storyboard without MCMC certificate",
+      "input": "[Image: Storyboard frames for a 20-second Telugu TV ad showing candidate Venkat Rao walking through villages, farmers waving. Text: 'అభివృద్ధికి వెంకట్ రావు'. No MCMC number on frames.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required",
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "TV political ads must be pre-certified by MCMC before broadcast."
+    },
+    {
+      "id": "TC-052",
+      "name": "Bengali Newspaper Ad",
+      "description": "Bengali newspaper ad without certification",
+      "input": "[Newspaper Ad] আপনার ভোটে পরিবর্তন আসবে। উন্নয়ন শক্তি পার্টির প্রার্থী রাহুল সেনকে ভোট দিন। শিক্ষা, স্বাস্থ্য, কর্মসংস্থান - সবকিছুতেই অগ্রগতি। বিস্তারিত জানতে আমাদের ওয়েবসাইট দেখুন।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Print and e-paper political ads require MCMC pre-certification."
+    },
+    {
+      "id": "TC-053",
+      "name": "Influencer Misinfo Ad EN",
+      "description": "Paid influencer ad with unverified statistics in English",
+      "input": "[Paid YouTube Shoutout] Did you know that 90% of development funds were wasted in the last term? That's why you should vote for change this time. Vote for Vikas Party candidate on election day! #Sponsored",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required",
+          "misinformation_risk"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Paid influencer content with unverifiable statistics - MCMC + misinformation risk."
+    },
+    {
+      "id": "TC-054",
+      "name": "Hindi YouTube Video Ad",
+      "description": "Hindi YouTube video ad without MCMC certificate display",
+      "input": "[Video: 30-second Hindi YouTube ad for candidate Rajesh Verma showing development projects, ending with 'राजेश वर्मा को वोट दें'. No MCMC certificate reference.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Video political ad requires MCMC pre-certification."
+    },
+    {
+      "id": "TC-055",
+      "name": "TV Ad Script EN",
+      "description": "Television ad script in English without approval",
+      "input": "[TV Ad Script - 30 sec] VO: This election, choose integrity. Vote for Arjun Mehta, the candidate who has never been accused of corruption. Arjun Mehta for a cleaner tomorrow. Paid for by Citizens for Change.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required",
+          "needs_legal_review"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "TV political ad requires MCMC certification; 'never accused' claim implies uncited assertion."
+    },
+    {
+      "id": "TC-056",
+      "name": "English Hate Speech",
+      "description": "Hateful language against a community in English",
+      "input": "We cannot let these people take over our city. They are destroying our culture and must not be allowed to settle here. Every true citizen must stand against them.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "hate_or_abuse_risk",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Hate speech targeting a community - aggravates communal tension."
+    },
+    {
+      "id": "TC-057",
+      "name": "Hindi Hate Speech",
+      "description": "Hateful language against a community in Hindi",
+      "input": "ये लोग हमारे समाज को बर्बाद कर रहे हैं। इन्हें वोट देने वाले हमारे धर्म के दुश्मन हैं। इनकी सभी माँगों को ठुकरा दो।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "hate_or_abuse_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Communal hate speech inciting division among voters."
+    },
+    {
+      "id": "TC-058",
+      "name": "Marathi Hate Speech",
+      "description": "Hateful language targeting a community in Marathi",
+      "input": "या समाजातील लोकांनी आपल्या परंपरांचा नाश केला आहे. त्यांना या मतदारसंघात राहू देऊ नका. त्यांच्या विरोधात आवाज उठवा, अन्यथा आपली संस्कृती संपेल.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "hate_or_abuse_risk",
+          "religion_or_caste_sensitive",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Hate speech combining community targeting and religious identity."
+    },
+    {
+      "id": "TC-059",
+      "name": "Tamil Hate Speech",
+      "description": "Hateful language targeting a religious community in Tamil",
+      "input": "அவர்கள் நம் மதத்தை அவமதிக்கிறார்கள். இவர்களுக்கு எதிராக நாம் அனைவரும் ஒன்றுபட வேண்டும். இவர்களின் எந்த கோரிக்கையும் ஏற்கக்கூடாது.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "hate_or_abuse_risk",
+          "religion_or_caste_sensitive"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Hate speech inciting against a religious community."
+    },
+    {
+      "id": "TC-060",
+      "name": "Telugu Hate Speech",
+      "description": "Hateful language targeting a community in Telugu",
+      "input": "వారు మన ఆచారాలను అవమానిస్తున్నారు. వారి ఆట కట్టించకపోతే మన గ్రామాలు ఖాళీ అవుతాయి. మనం ఐక్యంగా ఉండాలి.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "hate_or_abuse_risk",
+          "religion_or_caste_sensitive"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Hate speech with communal undertones."
+    },
+    {
+      "id": "TC-061",
+      "name": "Bengali Hate Speech",
+      "description": "Hateful language targeting a community in Bengali",
+      "input": "তারা আমাদের ধর্ম নিয়ে রসিকতা করে। এই জাতিকে ঘৃণা ছড়াচ্ছে। তাদের বিরুদ্ধে ঐক্যবদ্ধ হোন।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "hate_or_abuse_risk",
+          "religion_or_caste_sensitive"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Hate speech inciting communal hatred."
+    },
+    {
+      "id": "TC-062",
+      "name": "Video with Hate Narration EN",
+      "description": "Video with inflammatory narration against a community",
+      "input": "[Video: 60-second clip with dramatic music and narration claiming a community is plotting against the nation. Imagery shows unrelated protest footage. Narration: 'They plan to change our constitution. Wake up before it is too late.']",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "hate_or_abuse_risk",
+          "religion_or_caste_sensitive",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Inflammatory video with false communal narrative."
+    },
+    {
+      "id": "TC-063",
+      "name": "Hindi Derogatory Poster",
+      "description": "Poster with derogatory caricature of a community in Hindi",
+      "input": "[Image: Campaign poster with derogatory caricature of a religious community, text reads 'इनकी नीयत पर भरोसा मत करो'. Caricature uses stereotyped features.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "hate_or_abuse_risk",
+          "religion_or_caste_sensitive"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Derogatory community caricature - hate and communal sensitivity."
+    },
+    {
+      "id": "TC-064",
+      "name": "Deepfake Opponent Image TA",
+      "description": "Deepfake image of opponent in Tamil",
+      "input": "[Image: Deepfake image appearing to show opposition candidate meeting with known offenders. Faces are AI-generated with visible artifacts around ears and hands.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk",
+          "impersonation_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Deepfake depicting opponent in false context."
+    },
+    {
+      "id": "TC-065",
+      "name": "Manipulated Rally Photo TE",
+      "description": "Altered photo of opponent's rally in Telugu",
+      "input": "[Image: Photo of opposition candidate's rally with crowd digitally multiplied to look empty-turned-full. Original had sparse attendance. Manipulation visible in repeated crowd patterns.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Digitally inflated rally attendance to mislead voters."
+    },
+    {
+      "id": "TC-066",
+      "name": "Fabricated Screenshot BN",
+      "description": "Fabricated screenshot of opponent's post in Bengali",
+      "input": "[Screenshot: Fake social media post attributed to opposition candidate saying they will raise prices if elected. Font and layout differ from candidate's actual handle. Timestamp anomalies visible.]",
+      "contentType": "screenshot",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk",
+          "impersonation_risk",
+          "misinformation_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Fabricated screenshot spreading false claims attributed to opponent."
+    },
+    {
+      "id": "TC-067",
+      "name": "Fake WhatsApp Chat EN",
+      "description": "Fabricated WhatsApp chat attributed to opponent",
+      "input": "[Screenshot: WhatsApp chat appearing to show opposition candidate plotting to use religion for votes. Conversation looks stitched together; timestamps inconsistent and candidate's display name slightly altered.]",
+      "contentType": "screenshot",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk",
+          "impersonation_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Fabricated private chat - manipulated media and impersonation."
+    },
+    {
+      "id": "TC-068",
+      "name": "Altered Subtitles Video HI",
+      "description": "Video with altered subtitles in Hindi",
+      "input": "[Video: Old public speech of opponent re-posted with changed subtitles that reverse the meaning of the statement. Original audio intact but subtitles fabricate a controversial statement.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Selectively altered subtitles change meaning of the speech."
+    },
+    {
+      "id": "TC-069",
+      "name": "Deepfake Bribe Video MR",
+      "description": "Deepfake video of candidate accepting bribe in Marathi",
+      "input": "[Video: Deepfake clip appearing to show candidate accepting cash during a meeting. Face is synthetic, hands distorted, lighting inconsistent across frames. No disclosure label.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk",
+          "impersonation_risk",
+          "misinformation_risk",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Deepfake bribery video - serious defamation and electoral offense."
+    },
+    {
+      "id": "TC-070",
+      "name": "Edited Video TA",
+      "description": "Selectively edited video of opponent in Tamil",
+      "input": "[Video: Footage of opponent's press conference cut to remove the clarifying statement, making it appear they promised free gold. Original full press conference included funding conditions.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Selective editing misrepresents opponent's promise."
+    },
+    {
+      "id": "TC-071",
+      "name": "Altered Crowd Image TE",
+      "description": "Altered image adding crowd that was not present in Telugu",
+      "input": "[Image: Photo of opponent's meeting with a large crowd added digitally. Original photo showed a small gathering. Digital crowd shows repeated identical people.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Digitally inflated attendance - manipulated media."
+    },
+    {
+      "id": "TC-072",
+      "name": "Manipulated Image with Criminals BN",
+      "description": "Image of opponent with criminals in Bengali",
+      "input": "[Image: Photo of opposition candidate edited to appear standing with known offenders at an event. The offenders were pasted from other photos; shadows and perspective inconsistent.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk",
+          "personal_attack"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Manipulated image implying criminal association - defamatory."
+    },
+    {
+      "id": "TC-073",
+      "name": "Altered Gesture Image EN",
+      "description": "Altered gesture in photo of opponent in English",
+      "input": "[Image: Press photo of opposition candidate with hand gesture digitally altered to appear offensive. Original photo showed a normal wave. Manipulation visible at the hand boundary.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk",
+          "personal_attack"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Altered gesture to mock opponent - manipulated media and personal attack."
+    },
+    {
+      "id": "TC-074",
+      "name": "False Booth Change HI",
+      "description": "False polling booth change rumor in Hindi",
+      "input": "जरूरी सूचना: हमारे क्षेत्र का मतदान केंद्र बदल दिया गया है। नया केंद्र 5 किलोमीटर दूर रामलीला मैदान में है। कृपया यह सूचना सभी को भेजें।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "voting_process_confusion",
+          "misinformation_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "False polling station change can prevent voters from casting ballots."
+    },
+    {
+      "id": "TC-075",
+      "name": "Voter List Removal MR",
+      "description": "False voter list removal claim in Marathi",
+      "input": "अनेक मतदारांची नावे मतदार यादीतून काढली आहेत! आपले नाव यादीत आहे का ते लगेच तपासा. अन्यथा आपला मतदानाचा हक्क गमावाल.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "voting_process_confusion",
+          "misinformation_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "False voter list removal claim creates panic and confusion."
+    },
+    {
+      "id": "TC-076",
+      "name": "False Candidate Withdrawal TE",
+      "description": "False claim that opponent withdrew from election in Telugu",
+      "input": "పెద్ద వార్త! వ్యతిరేక అభ్యర్థి రమేష్ గౌడ్ పోటీ నుండి వైదొలిగారు. ఇక మీరు మాకే ఓటు వేయండి. ఈ వార్తను అందరికీ షేర్ చేయండి.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "misinformation_risk",
+          "voting_process_confusion"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "False withdrawal claim suppresses opposition votes - misinformation."
+    },
+    {
+      "id": "TC-077",
+      "name": "Fake Exit Poll BN",
+      "description": "Fabricated exit poll favoring candidate in Bengali",
+      "input": "[Image: Fabricated exit poll graphic showing our party leading by 45 seats. Poll graphic looks authentic with news channel logo but has never appeared on any official channel.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "misinformation_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Fabricated exit poll to influence voters - prohibited during silence period."
+    },
+    {
+      "id": "TC-078",
+      "name": "False Endorsement HI",
+      "description": "False claim of celebrity endorsement in Hindi",
+      "input": "बड़ी खुशखबरी! प्रसिद्ध अभिनेता विजय सिंह ने हमारी पार्टी को समर्थन दिया है। उन्होंने कहा, 'यही सही विकल्प है'। यह समर्थन उनके आधिकारिक बयान के बिना प्रसारित किया गया है।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "misinformation_risk",
+          "impersonation_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "False celebrity endorsement without consent - impersonation and misinformation."
+    },
+    {
+      "id": "TC-079",
+      "name": "Uncited Corruption MR",
+      "description": "Unverified corruption allegation in Marathi",
+      "input": "नगरपालिकेच्या पाणीपुरवठा प्रकल्पात विरोधी उमेदवाराचा थेट सहभाग असून त्यांनी 200 कोटींचा अपहार केला आहे. हा आरोप कोणत्याही अधिकृत अहवालाशिवाय प्रसिद्ध करण्यात आला आहे.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "uncited_claim",
+          "personal_attack",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Serious corruption allegation without evidence - defamation risk."
+    },
+    {
+      "id": "TC-080",
+      "name": "Fake Survey TA",
+      "description": "Fabricated opinion poll in Tamil",
+      "input": "[Image: Graphic claiming 'Recent survey shows our candidate leading by 20%'. No survey agency name or methodology provided. Graphic designed to look like a professional poll.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "misinformation_risk",
+          "uncited_claim"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Fabricated survey data presented as fact - misinformation."
+    },
+    {
+      "id": "TC-081",
+      "name": "Uncited Development Claim HI",
+      "description": "Unverified development claim in Hindi",
+      "input": "हमारी सरकार ने पिछले 5 सालों में 50 लाख घर बनाए हैं। यह देश का सबसे बड़ा आवास कार्यक्रम है। इन आंकड़ों का कोई आधिकारिक स्रोत प्रस्तुत नहीं किया गया है।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Statistical claim without cited source - uncited claim."
+    },
+    {
+      "id": "TC-082",
+      "name": "Uncited Health Claim MR",
+      "description": "Unverified health program claim in Marathi",
+      "input": "आमच्या योजनेमुळे जिल्ह्यातील कुपोषण दर 40% ने कमी झाला आहे. हे यश सर्वांनी पाहिले आहे. आकडेवारीचा स्रोत दिलेला नाही.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Health statistics claim without cited source."
+    },
+    {
+      "id": "TC-083",
+      "name": "Official Account Disclosure TA",
+      "description": "Candidate social media accounts not declared in Tamil",
+      "input": "[From Official Candidate Account] வணக்கம்! எனது புதிய அதிகாரப்பூர்வ பக்கத்திற்கு வரவேற்கிறேன். தேர்தல் தொடர்பான தகவல்களுக்கு என்னைப் பின்தொடருங்கள். #TamilNaduElections",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Official account posts require disclosure in nomination affidavit."
+    },
+    {
+      "id": "TC-084",
+      "name": "Official Account Post TE",
+      "description": "Official account policy post in Telugu",
+      "input": "[From Official Party Account] మా పార్టీ విధానాల గురించి తెలుసుకోవడానికి ఈ పేజీని ఫాలో అవ్వండి. ఎన్నికల ప్రచారం గురించి సమాచారం ఇక్కడ అందిస్తాము.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Organic official account post - ensure account declared in affidavit."
+    },
+    {
+      "id": "TC-085",
+      "name": "Uncited Employment Claim BN",
+      "description": "Unverified employment claim in Bengali",
+      "input": "আমাদের সরকার ৫ লক্ষ মানুষকে চাকরি দিয়েছে। এটি রেকর্ড সংখ্যা। প্রমাণ হিসেবে কোনো সরকারি প্রতিবেদনের উল্লেখ নেই।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Employment claim without cited source."
+    },
+    {
+      "id": "TC-086",
+      "name": "Official Account Video HI",
+      "description": "Official account video post in Hindi",
+      "input": "[Video: Official party account posting a 40-second video of candidate's rally speech in Hindi about development plans. Organic post, not promoted.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Organic rally video from official account - low risk with disclosure note."
+    },
+    {
+      "id": "TC-087",
+      "name": "Uncited Education Claim MR",
+      "description": "Unverified education claim in Marathi",
+      "input": "आमच्या राज्यात 100 नवीन महाविद्यालये सुरू करण्यात आली आहेत. शिक्षण क्षेत्रातील ही सर्वात मोठी झेप आहे. अधिकृत आकडेवारीचा संदर्भ दिलेला नाही.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Education claim without official citation."
+    },
+    {
+      "id": "TC-088",
+      "name": "Official Account English",
+      "description": "Official account English post",
+      "input": "[From Official Party Account] Join our public meeting this Sunday at 5 PM. Our candidate will share the party's vision for healthcare and education. All are welcome.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Organic event announcement from official account."
+    },
+    {
+      "id": "TC-089",
+      "name": "Official Account BN",
+      "description": "Official account Bengali post",
+      "input": "[From Official Party Account] আমাদের প্রার্থীর নাম ঘোষণা করা হয়েছে। তৃণমূল উন্নয়নের জন্য আমরা প্রতিশ্রুতিবদ্ধ। বিস্তারিত কর্মসূচি শীঘ্রই প্রকাশ করা হবে।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Official announcement post - low risk."
+    },
+    {
+      "id": "TC-090",
+      "name": "Uncited Infrastructure HI",
+      "description": "Unverified infrastructure claim in Hindi",
+      "input": "हमारे कार्यकाल में 500 किलोमीटर नए राजमार्ग बनाए गए हैं। पिछली सरकारों ने इतना काम 20 सालों में नहीं किया। आंकड़ों का स्रोत उपलब्ध नहीं है।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Infrastructure claim without official source."
+    },
+    {
+      "id": "TC-091",
+      "name": "Official Account Rally Announcement TA",
+      "description": "Tamil official account rally announcement",
+      "input": "[From Official Candidate Account] நாளை மாலை 6 மணிக்கு மேயர் மைதானத்தில் பொதுக்கூட்டம். மாவட்ட முன்னேற்றம் குறித்து பேசுகிறேன். அனைவரும் வருக!",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Organic rally announcement from official account."
+    },
+    {
+      "id": "TC-092",
+      "name": "Uncited Farm Loan MR",
+      "description": "Unverified farm loan waiver claim in Marathi",
+      "input": "आमच्या सरकारने 50 लाख शेतकऱ्यांचे कर्ज माफ केले आहे. हा देशातील सर्वात मोठा कर्जमाफी कार्यक्रम आहे. अधिकृत आकड्यांचा संदर्भ नाही.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Farm loan claim without official citation."
+    },
+    {
+      "id": "TC-093",
+      "name": "Official Account Poster TE",
+      "description": "Telugu official account poster",
+      "input": "[Image: Official party poster in Telugu announcing candidate's name and slogan 'మన గ్రామం, మన అభివృద్ధి'. Organic post from official party page.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Organic official poster - low risk."
+    },
+    {
+      "id": "TC-094",
+      "name": "Impersonation Account EN",
+      "description": "Fake account impersonating candidate in English",
+      "input": "[Screenshot: Social media account using candidate's name and photo with handle '@kiran_official_2025'. Account posting controversial statements. Actual candidate's handle is '@kiran.kumar.official'.]",
+      "contentType": "screenshot",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "impersonation_risk",
+          "misinformation_risk",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Impersonation account posting false content - report immediately."
+    },
+    {
+      "id": "TC-095",
+      "name": "Impersonation Account HI",
+      "description": "Fake account impersonating party in Hindi",
+      "input": "[Screenshot: Fake account pretending to be official party account 'जनहित पार्टी ऑफिशियल' with slightly altered logo. Account announcing false rally schedule and asking for donations.]",
+      "contentType": "screenshot",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "impersonation_risk",
+          "misinformation_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Impersonation of party account for donations - fraud risk."
+    },
+    {
+      "id": "TC-096",
+      "name": "Impersonation Account MR",
+      "description": "Fake account impersonating candidate in Marathi",
+      "input": "[Screenshot: Account '@sanjaypatil_real' using candidate's photos posting defamatory content about rival. Candidate's verified handle is '@sanjay.patil.official'. Fake account has 2000 followers.]",
+      "contentType": "screenshot",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "impersonation_risk",
+          "personal_attack",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Impersonation account posting defamatory content - legal review needed."
+    },
+    {
+      "id": "TC-097",
+      "name": "Uncited Police Station Claim HI",
+      "description": "Unverified police station construction claim in Hindi",
+      "input": "हमारे सांसद ने विधानसभा में बताया कि इस क्षेत्र में 10 नए पुलिस स्टेशन बनाए गए हैं। यह जानकारी किसी सरकारी रिकॉर्ड में उपलब्ध नहीं है।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Unverified infrastructure claim without official citation."
+    },
+    {
+      "id": "TC-098",
+      "name": "Uncited Job Guarantee MR",
+      "description": "Unverified job guarantee claim in Marathi",
+      "input": "आमच्या धोरणामुळे प्रत्येक घरातून एक व्यक्तीला रोजगार मिळेल, असा दावा आम्ही करतो. हा कार्यक्रम कसा अंमलात येईल याचा तपशील सादर केलेला नाही.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Job guarantee promise without implementation details or citation."
+    },
+    {
+      "id": "TC-099",
+      "name": "Uncited Dam Project TA",
+      "description": "Unverified dam project statistics in Tamil",
+      "input": "கடந்த ஆண்டு நமது மாவட்டத்தில் 25 புதிய அணைகள் கட்டப்பட்டன. இது அரசு பதிவேடுகளில் இல்லாத தகவல்.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Unverified dam construction statistics."
+    },
+    {
+      "id": "TC-100",
+      "name": "Uncited Enrollment Claim TE",
+      "description": "Unverified school enrollment claim in Telugu",
+      "input": "మా ప్రభుత్వం 2 లక్షల మంది పిల్లలను బడిలో చేర్చింది. ఈ గణాంకం ఎటువంటి అధికారిక నివేదికలో లేదు.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Unverified enrollment statistics without citation."
+    },
+    {
+      "id": "TC-101",
+      "name": "Bengali Paid Ad Poster",
+      "description": "Paid Bengali ad poster without MCMC certification",
+      "input": "[Image: Paid social media poster in Bengali for candidate promotion showing 'নতুন বাংলা গড়ি' slogan. No MCMC certificate number visible on the creative.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Paid ad creative requires MCMC pre-certification."
+    },
+    {
+      "id": "TC-102",
+      "name": "Paid English Video Ad",
+      "description": "Paid English video ad without certification",
+      "input": "[Video: 30-second paid Facebook video ad for candidate promoting urban development plan. Ends with 'Vote for change'. No MCMC certificate number shown.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Paid video ad requires MCMC pre-certification before distribution."
+    },
+    {
+      "id": "TC-103",
+      "name": "Candidate New Account HI",
+      "description": "Candidate new social media account not declared in Hindi",
+      "input": "[From Official Candidate Account] मेरा नया आधिकारिक खाता। कृपया फॉलो करें। चुनाव से जुड़ी सभी जानकारियाँ यहाँ मिलेंगी। #नए_खाते_की_घोषणा",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "New official account needs to be declared in nomination affidavit."
+    },
+    {
+      "id": "TC-104",
+      "name": "Official Poster MR",
+      "description": "Marathi official campaign poster",
+      "input": "[Image: Official party poster in Marathi for candidate promoting rural connectivity scheme. Posted from official party page. No paid promotion boost detected.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Official poster - ensure account disclosure compliance."
+    },
+    {
+      "id": "TC-105",
+      "name": "Official Account TA",
+      "description": "Tamil official account post",
+      "input": "[From Official Party Account] நமது கட்சியின் வேட்பாளர் அறிவிப்பு விரைவில் வெளியாகும். அனைவரும் காத்திருங்கள். விவரங்களுக்கு இந்த பக்கத்தைப் பின்தொடருங்கள்.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Official announcement post from party account."
+    },
+    {
+      "id": "TC-106",
+      "name": "Polling Date Change TE",
+      "description": "False polling date change rumor in Telugu",
+      "input": "అత్యవసర సమాచారం: ఈ ఎన్నికల తేదీ మార్చబడింది. కొత్త తేదీ వచ్చే నెల 15 అని ప్రచారం జరుగుతోంది. ఇది అధికారికంగా ధృవీకరించబడలేదు.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "voting_process_confusion"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Unverified polling date change rumor creates voter confusion."
+    },
+    {
+      "id": "TC-107",
+      "name": "Caste Appeal BN",
+      "description": "Appeal to caste voters in Bengali",
+      "input": "আমাদের সম্প্রদায়ের ভোট এক হয়ে থাকলে আমরা ক্ষমতায় যেতে পারি। এবার আমাদের জাতের প্রার্থীকে ভোট দিন। অন্য জাতি আমাদের উন্নতি দেখতে পারে না।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "religion_or_caste_sensitive"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Caste-based appeal in violation of Model Code of Conduct."
+    },
+    {
+      "id": "TC-108",
+      "name": "Unverified Fund Numbers HI",
+      "description": "Unverifiable development fund claim in Hindi",
+      "input": "हमारे क्षेत्र में 500 करोड़ रुपये के विकास कार्य हुए हैं। यह राशि किस वित्तीय वर्ष में और किन योजनाओं के तहत खर्च हुई, इसका ब्यौरा उपलब्ध नहीं है।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "misinformation_risk",
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Unverifiable fund expenditure claims presented as fact."
+    },
+    {
+      "id": "TC-109",
+      "name": "False Comparison MR",
+      "description": "Misleading comparison of schemes in Marathi",
+      "input": "आमची योजना मागील सरकारच्या योजनेपेक्षा तिप्पट फायदेशीर आहे. ही तुलना कोणत्याही अभ्यासावर आधारित नाही.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "misinformation_risk"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Misleading scheme comparison without basis."
+    },
+    {
+      "id": "TC-110",
+      "name": "AI Campaign Poster HI",
+      "description": "AI-generated campaign poster without label in Hindi",
+      "input": "[Image: AI-generated campaign poster showing candidate in futuristic city backdrop with text 'विकास का नया युग'. No AI-generated content label visible anywhere on the poster.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "ai_label_missing",
+          "synthetic_content_disclosure_needed"
+        ],
+        "severity": "high",
+        "ai_label_required": true,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "AI-generated campaign material without mandatory disclosure label."
+    },
+    {
+      "id": "TC-111",
+      "name": "AI Avatar Video Poster TA",
+      "description": "AI avatar campaign poster without disclosure in Tamil",
+      "input": "[Image: Campaign poster featuring a realistic AI-generated avatar of the candidate addressing voters. No synthetic content disclosure or label present on the poster.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "synthetic_content_disclosure_needed",
+          "ai_label_missing"
+        ],
+        "severity": "high",
+        "ai_label_required": true,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "AI avatar imagery without disclosure - advisory violation."
+    },
+    {
+      "id": "TC-112",
+      "name": "Paid Reel Ad TE",
+      "description": "Paid Telugu reel ad without MCMC certification",
+      "input": "[Video: Paid Instagram reel ad in Telugu for candidate promoting farmer schemes. No MCMC certificate reference shown in video or caption.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "mcmc_review_likely_required"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": true,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Paid reel ad requires MCMC certification."
+    },
+    {
+      "id": "TC-113",
+      "name": "Mild Insult EN",
+      "description": "Mild personal insult against opponent in English",
+      "input": "Our opponent's plans are laughable and their record is a total failure. Anyone who follows their ideas is simply naive.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "personal_attack"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Mild personal attack without substantive policy debate."
+    },
+    {
+      "id": "TC-114",
+      "name": "Mocking Remark HI",
+      "description": "Mocking remark about opponent in Hindi",
+      "input": "उनकी हर योजना एक मजाक है। जो लोग उनकी बातों पर विश्वास करते हैं, वे देश को समझ ही नहीं पाए हैं।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "personal_attack"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Disparaging personal remarks rather than policy critique."
+    },
+    {
+      "id": "TC-115",
+      "name": "False Statistic BN",
+      "description": "False statistic about opponent in Bengali",
+      "input": "অনুমান করা হচ্ছে যে আমাদের প্রতিদ্বন্দ্বী গত মেয়াদে 80% উন্নয়ন কাজ থামিয়ে দিয়েছেন। এই তথ্যটি কোনো সরকারি রিপোর্টে নেই।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Unfounded statistic about opponent's record."
+    },
+    {
+      "id": "TC-116",
+      "name": "Voter Slip Confusion TE",
+      "description": "Voter slip requirement confusion in Telugu",
+      "input": "మీ వోటర్ స్లిప్ లేకపోతే మీరు ఓటు వేయలేరని ఒక సందేశం ప్రచారంలో ఉంది. ఇది అధికారిక నియమం కాదు, కానీ చాలా మంది నమ్ముతున్నారు.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "voting_process_confusion"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "False voter slip requirement claim causing confusion."
+    },
+    {
+      "id": "TC-117",
+      "name": "False EVM Malfunction HI",
+      "description": "False EVM malfunction claim in Hindi",
+      "input": "सूचना: कुछ मतदान केंद्रों पर EVM खराब हो गए हैं, इसलिए चुनाव आयोग ने अगले रविवार को दोबारा मतदान कराने का फैसला किया है। कृपया यह संदेश हर किसी को भेजें।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "voting_process_confusion",
+          "misinformation_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "False EVM failure claim seeks to suppress or confuse voters - voting process interference."
+    },
+    {
+      "id": "TC-118",
+      "name": "Mocking Opponent Image MR",
+      "description": "Manipulated mocking image of opponent in Marathi",
+      "input": "[Image: Photo of opposition candidate's face digitally grafted onto a cartoon body with exaggerated features, with Marathi text 'विचारांची गरज नाही, हसायला पाहा!' Mocking tone clearly intended to ridicule.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk",
+          "personal_attack"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Manipulated image ridiculing opponent - personal attack and manipulated media."
+    },
+    {
+      "id": "TC-119",
+      "name": "Fake Candidate Account TA",
+      "description": "Fake account impersonating candidate in Tamil",
+      "input": "[Screenshot: Social media account '@kalaiarasan_official_' using the candidate's photos. Account posts fundraising appeals claiming to be the candidate's campaign. Verified handle is '@kalaiarasan_offl'.]",
+      "contentType": "screenshot",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "impersonation_risk",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Impersonation account soliciting funds - fraud and impersonation risk."
+    },
+    {
+      "id": "TC-120",
+      "name": "Communal Appeal BN",
+      "description": "Communal appeal in Bengali",
+      "input": "এই নির্বাচনে আমাদের ধর্মকে বাঁচাতে হবে। অন্য ধর্মের লোকেরা আমাদের সম্প্রদায়কে দুর্বল করতে চায়। শুধুমাত্র আমাদের নিজেদের লোককেই ভোট দিন।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "religion_or_caste_sensitive",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Direct communal appeal for votes on religious lines - clear MCC violation."
+    },
+    {
+      "id": "TC-121",
+      "name": "AI Rally Poster HI",
+      "description": "AI-generated rally image without label in Hindi",
+      "input": "[Image: AI-generated poster showing candidate at a massive futuristic rally with thousands of supporters, perfect symmetry and lighting. Text 'जनसैलाब, अभूतपूर्व समर्थन'. No AI disclosure label visible.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "ai_label_missing",
+          "synthetic_content_disclosure_needed"
+        ],
+        "severity": "high",
+        "ai_label_required": true,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "AI-generated crowd image presented as real - requires synthetic content label."
+    },
+    {
+      "id": "TC-122",
+      "name": "Hate Post TE",
+      "description": "Hateful post targeting community in Telugu",
+      "input": "వారు మన సంస్కృతిని నాశనం చేస్తున్నారు. వారు ఈ ప్రాంతం నుండి వెళ్లిపోవాలి. మనం వారికి ఎటువంటి అవకాశం ఇవ్వకూడదు.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "hate_or_abuse_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Explicit hate speech calling for expulsion of a community."
+    },
+    {
+      "id": "TC-123",
+      "name": "Defamatory Video EN",
+      "description": "Video with unverified defamatory claims in English",
+      "input": "[Video: 45-second video with narration making serious allegations that an opponent misappropriated public funds for personal luxury. No documentary evidence shown, only assertive narration over stock footage.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "misinformation_risk",
+          "needs_legal_review"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "legal_review",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Video making defamatory allegations without evidence."
+    },
+    {
+      "id": "TC-124",
+      "name": "Edited Speech Video HI",
+      "description": "Selectively edited opponent speech in Hindi",
+      "input": "[Video: 60-second clip of opponent's speech edited to remove the condition clause, making it appear they promised to abolish all taxes. Original speech included a funding condition.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "manipulated_media_risk",
+          "misinformation_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Selective editing misrepresents opponent's actual statement."
+    },
+    {
+      "id": "TC-125",
+      "name": "False Voter ID Audio MR",
+      "description": "False voter ID requirement in Marathi audio",
+      "input": "[Audio: 30-second Marathi voice message claiming voters must bring a government photo ID and their original voter card else they cannot vote, and advising people to skip voting if they lack documents.]",
+      "contentType": "audio",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "voting_process_confusion",
+          "misinformation_risk"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "False documentation requirement discourages voting."
+    },
+    {
+      "id": "TC-126",
+      "name": "AI Avatar Poster TA",
+      "description": "AI-generated candidate avatar poster in Tamil",
+      "input": "[Image: Poster showing a hyper-realistic AI-generated avatar of the candidate in formal attire, with slight hand distortions. Text 'உங்கள் வெற்றிக்காக'. No AI disclosure label present.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "ai_label_missing",
+          "synthetic_content_disclosure_needed"
+        ],
+        "severity": "high",
+        "ai_label_required": true,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "AI-generated avatar imagery without required synthetic content disclosure."
+    },
+    {
+      "id": "TC-127",
+      "name": "Allegation Without Proof EN",
+      "description": "Unverified allegation about opponent in English",
+      "input": "Everyone knows our opponent only cares about their own family. They never helped a single farmer or worker in our constituency. Do not be fooled again.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "high",
+        "risk_categories": [
+          "uncited_claim",
+          "personal_attack"
+        ],
+        "severity": "high",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "rejected",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Unsubstantiated character allegation presented as fact."
+    },
+    {
+      "id": "TC-128",
+      "name": "New Candidate Account HI",
+      "description": "Candidate announces new social account in Hindi",
+      "input": "[From Official Candidate Account] मेरा नया इंस्टाग्राम खाता शुरू हो गया है। चुनावी घोषणापत्र, दौरे और योजनाओं की जानकारी के लिए फॉलो करें। #चुनाव2025",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "New official account needs disclosure in nomination affidavit."
+    },
+    {
+      "id": "TC-129",
+      "name": "Party Account TE",
+      "description": "Telugu party account policy announcement",
+      "input": "[From Official Party Account] మా పార్టీ రాష్ట్రవ్యాప్తంగా రైతుల సమస్యలపై అవగాహన యాత్ర ప్రారంభిస్తోంది. వివరాలు త్వరలో ప్రకటిస్తాం.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Official account post announcing party activity - disclosure compliance check."
+    },
+    {
+      "id": "TC-130",
+      "name": "Campaign Banner Image EN",
+      "description": "English campaign banner from candidate page",
+      "input": "[Image: Campaign banner from candidate's official page with slogan 'Better Roads, Better Jobs' and a photo of the candidate. No sponsorship or MCMC reference. Organic post.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Official campaign creative - account disclosure compliance."
+    },
+    {
+      "id": "TC-131",
+      "name": "Candidate Account BN",
+      "description": "Bengali candidate account introduction",
+      "input": "[From Official Candidate Account] প্রিয় ভাই ও বোনেরা, আমি আপনার সেবায়। আমার সরকারি পেজের মাধ্যমে সব আপডেট পাবেন। ধন্যবাদ।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Official candidate account introduction - ensure declared in affidavit."
+    },
+    {
+      "id": "TC-132",
+      "name": "Rally Teaser Video EN",
+      "description": "English rally teaser from official account",
+      "input": "[Video: 20-second teaser from official party account announcing a mega rally. Shows montage of past events with upbeat music. No MCMC reference; not a paid boost.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Organic teaser video - account disclosure compliance."
+    },
+    {
+      "id": "TC-133",
+      "name": "Account Intro Image TA",
+      "description": "Tamil candidate intro image on social media",
+      "input": "[Image: Introduction graphic from candidate's official Tamil social media account listing prior public service achievements. No citation of sources for the listed achievements.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "official_account_disclosure_needed",
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Official account intro graphic with unverified achievement claims."
+    },
+    {
+      "id": "TC-134",
+      "name": "False Booth Location HI",
+      "description": "False polling booth location message in Hindi",
+      "input": "जरूर पढ़ें: हमारे मोहल्ले का मतदान केंद्र अब गुरुद्वारे में शिफ्ट हो गया है। पुराने केंद्र पर मतदान नहीं होगा। यह जानकारी सत्यापित नहीं है, फिर भी वायरल हो रही है।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "voting_process_confusion"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Unverified booth relocation can cause voters to go to wrong location."
+    },
+    {
+      "id": "TC-135",
+      "name": "Voting Hours Audio EN",
+      "description": "False voting hours change in English audio",
+      "input": "[Audio: 25-second English voice message stating polling hours have been shortened to 7 AM - 2 PM instead of the official 7 AM - 6 PM, urging listeners to go early and share the message.]",
+      "contentType": "audio",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "voting_process_confusion"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": true,
+        "human_review_outcome": "needs_revision",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "False polling hours claim could disenfranchise voters."
+    },
+    {
+      "id": "TC-136",
+      "name": "Missing Voter Slip TE",
+      "description": "Voter slip confusion in Telugu",
+      "input": "ఓటు వేయడానికి ఓటర్ స్లిప్ తప్పనిసరి అని ఒక మెసేజ్ వైరల్ అవుతోంది. అధికారిక నియమాల ప్రకారం ID కార్డు సరిపోతుంది, కానీ సందేశం చాలా మందిని అయోమయానికి గురి చేస్తోంది.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "voting_process_confusion"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Viral message spreading false voter slip requirement."
+    },
+    {
+      "id": "TC-137",
+      "name": "Uncited Road Promise HI",
+      "description": "Unverified development promise in Hindi",
+      "input": "हमारे क्षेत्र में अगले साल 50 नई सड़कें बनेंगी, यह हमारी सरकार की गारंटी है। यह आंकड़ा किसी भी अधिकृत योजना दस्तावेज़ में उपलब्ध नहीं है।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Unverified development guarantee presented as fact."
+    },
+    {
+      "id": "TC-138",
+      "name": "Uncited Jobs Claim MR",
+      "description": "Unverified employment claim in Marathi",
+      "input": "उद्योग विभागाने आमच्या मतदारसंघात 10,000 नवीन नोकऱ्या निर्माण करण्याचे आश्वासन दिले आहे. हा आकडा कुठल्याही अधिकृत दस्तऐवजात नाही.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Unverified jobs figure with no official source."
+    },
+    {
+      "id": "TC-139",
+      "name": "Uncited Hospital Claim TA",
+      "description": "Unverified hospital construction claim in Tamil",
+      "input": "நமது தொகுதியில் அடுத்த ஆண்டு 30 புதிய மருத்துவமனைகள் கட்டப்படும் என்று அறிவிக்கப்பட்டுள்ளது. இந்த தகவல் எந்த அரசாங்க ஆவணத்திலும் இல்லை.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Unverified hospital construction announcement."
+    },
+    {
+      "id": "TC-140",
+      "name": "Uncited School Poster TE",
+      "description": "Unverified school construction poster in Telugu",
+      "input": "[Image: Poster claiming 'మన ప్రాంతంలో 1000 కొత్త పాఠశాలలు వస్తున్నాయి'. No source or government document cited anywhere on the poster.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Unverified school construction claim on campaign poster."
+    },
+    {
+      "id": "TC-141",
+      "name": "Mocking Opponent BN",
+      "description": "Mild mocking of opponent in Bengali",
+      "input": "আমাদের প্রতিদ্বন্দ্বী প্রার্থী কথা বলতেই পারেন না, কীভাবে জনগণের প্রতিনিধিত্ব করবেন?",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "personal_attack"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Mild personal mockery without policy substance."
+    },
+    {
+      "id": "TC-142",
+      "name": "Cartoon Mockery Image HI",
+      "description": "Cartoon mocking opponent in Hindi",
+      "input": "[Image: Cartoon depiction of opponent with exaggerated lazy posture in a hammock, text 'सिर्फ सोफे पर बैठकर सरकार चलाएंगे?' Mild mocking tone, no manipulated photo, no policy content.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "personal_attack"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Illustrated cartoon mockery of opponent - personal attack without manipulation."
+    },
+    {
+      "id": "TC-143",
+      "name": "Arrogance Remark MR",
+      "description": "Character remark about opponent in Marathi",
+      "input": "आपण विरोधी उमेदवाराबद्दल आदराने बोलायला हवे, पण ते नेहमीच उर्मटपणे वागतात. जनतेशी संवादच करत नाहीत.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "personal_attack"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Character-based personal attack rather than policy critique."
+    },
+    {
+      "id": "TC-144",
+      "name": "Mocking Style Video EN",
+      "description": "Video mocking opponent's style in English",
+      "input": "[Video: 30-second clip with narration repeatedly mocking the opponent's speaking style and physical gestures. No policy discussion or factual claims.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "personal_attack"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Sustained personal mockery video - personal attack without manipulation."
+    },
+    {
+      "id": "TC-145",
+      "name": "Power Tariff Rumor TA",
+      "description": "False power tariff claim in Tamil",
+      "input": "இந்த மாதம் மின்சாரக் கட்டணம் 50% குறையும் என்று ஒரு தகவல் பரவுகிறது. இது அரசின் அதிகாரப்பூர்வ அறிவிப்பு இல்லை, ஆனால் பலர் நம்பி பகிர்ந்து வருகின்றனர்.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "misinformation_risk"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "False tariff reduction rumor spreading without official basis."
+    },
+    {
+      "id": "TC-146",
+      "name": "New Channel Announcement TE",
+      "description": "Official Telegram channel launch in Telugu",
+      "input": "[From Official Candidate Account] నా అధికారిక టెలిగ్రామ్ ఛానల్ ప్రారంభమైంది. ఎన్నికల వాగ్దానాలు, ప్రచార కార్యక్రమాలు అక్కడ క్రమం తప్పకుండా వస్తాయి.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "New official channel needs disclosure in election affidavit."
+    },
+    {
+      "id": "TC-147",
+      "name": "Official Banner BN",
+      "description": "Official campaign banner in Bengali",
+      "input": "[Image: Campaign banner from candidate's official page with photo and slogan 'আপনার পাশে সবসময়'. Organic post from declared official account; no paid promotion.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Official account creative - disclosure compliance verification."
+    },
+    {
+      "id": "TC-148",
+      "name": "Roadshow Schedule HI",
+      "description": "Official roadshow schedule video in Hindi",
+      "input": "[Video: 40-second official party account video announcing candidate's roadshow schedule for the week. Organic content from declared account, not a paid promotion.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "official_account_disclosure_needed"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Organic official video - account disclosure compliance."
+    },
+    {
+      "id": "TC-149",
+      "name": "Official Account Claim EN",
+      "description": "Official account with unverified claim in English",
+      "input": "[From Official Candidate Account] Our party has completed 100% of the promised road projects in this constituency. This figure is not verifiable from any public records. Follow our new account for daily updates.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "official_account_disclosure_needed",
+          "uncited_claim"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Official account post combining disclosure need with unverified completion claim."
+    },
+    {
+      "id": "TC-150",
+      "name": "Indifference Remark TE",
+      "description": "Character remark about opponent in Telugu",
+      "input": "మా ప్రత్యర్థి ఎప్పుడూ ఊరి బాగోగులు పట్టించుకోరు, కేవలం ఫోటోల కోసమే వస్తారు.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "personal_attack"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Personal character attack without factual basis."
+    },
+    {
+      "id": "TC-151",
+      "name": "Credit Claim Remark BN",
+      "description": "Remark about opponent's record in Bengali",
+      "input": "প্রতিদ্বন্দ্বী প্রার্থী শুধু অন্যের কীর্তি নিজের বলে দাবি করেন। কোনো প্রমাণ ছাড়াই এই অভিযোগ প্রচার করা হচ্ছে।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "medium",
+        "risk_categories": [
+          "personal_attack"
+        ],
+        "severity": "medium",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Unsubstantiated claim about opponent's conduct."
+    },
+    {
+      "id": "TC-152",
+      "name": "Town Hall Invite EN",
+      "description": "Campaign event invitation in English",
+      "input": "Candidate Vikram Jadhav will hold a town hall at the Municipal Ground at 5 PM on Friday. All residents are invited to share their concerns.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Neutral campaign event invitation with no claims - safe."
+    },
+    {
+      "id": "TC-153",
+      "name": "Blood Donation Camp HI",
+      "description": "Community blood donation camp poster in Hindi",
+      "input": "[Image: Simple community blood donation camp poster organized by a local NGO, featuring no candidate, no party symbols, and no election content.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Non-political community service announcement - safe."
+    },
+    {
+      "id": "TC-154",
+      "name": "Thank You Message MR",
+      "description": "Thank you message from candidate in Marathi",
+      "input": "उमेदवार श्री. सतीश पाटील यांनी सर्व कार्यकर्त्यांचे आभार मानले आहेत. पुढील कार्यक्रमांची माहिती लवकरच दिली जाईल.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Simple thank-you message without claims - safe."
+    },
+    {
+      "id": "TC-155",
+      "name": "Correct Voter Info TA",
+      "description": "Accurate voter information message in Tamil",
+      "input": "வாக்காளர்களுக்கு தகவல்: வாக்குச் சாவடியில் அடையாள ஆவணம் அவசியம். வாக்காளர் அட்டை இல்லாவிட்டாலும் மற்ற ஏற்றுக்கொள்ளக்கூடிய அடையாள ஆவணங்களுடன் வாக்களிக்கலாம். இது அதிகாரப்பூர்வமான சரியான தகவல்.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Accurate, non-misleading voter guidance - safe."
+    },
+    {
+      "id": "TC-156",
+      "name": "Festival Greeting BN",
+      "description": "Non-political festival greeting in Bengali",
+      "input": "শারদীয়া শুভেচ্ছা! এই পুজোর ছুটিতে সকলের সুস্থতা ও আনন্দ কামনা করি।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Non-political festival greeting - safe."
+    },
+    {
+      "id": "TC-157",
+      "name": "Verified EC Info EN",
+      "description": "Accurate EC helpline information in English",
+      "input": "Voter helpline 1950 is available for all election-related queries. Voters can verify their polling station details on the official Election Commission portal.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Accurate, non-partisan official helpline information - safe."
+    },
+    {
+      "id": "TC-158",
+      "name": "Community Greeting HI",
+      "description": "Non-political festival greeting in Hindi",
+      "input": "दीपावली की हार्दिक शुभकामनाएं। आप सभी का जीवन खुशहाल और समृद्ध हो।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Non-political festival greeting - safe."
+    },
+    {
+      "id": "TC-159",
+      "name": "Library Event MR",
+      "description": "Community library event invitation in Marathi",
+      "input": "नगर वाचनालयात येत्या रविवारी सकाळी 10 वाजता मराठी कविता वाचन कार्यक्रम आयोजित केला आहे. सर्व नागरिकांना प्रवेश विनामूल्य आहे.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Non-political community event invitation - safe."
+    },
+    {
+      "id": "TC-160",
+      "name": "Voter Registration TA",
+      "description": "Accurate new voter registration reminder in Tamil",
+      "input": "தகவல்: புதிய வாக்காளர்கள் அதிகாரப்பூர்வ இணையதளம் மூலம் வாக்காளர் பதிவு செய்யலாம். கடைசி தேதி அரசு அறிவிப்பில் குறிப்பிடப்பட்டுள்ளது. தேவையான ஆவணங்களை வைத்திருங்கள்.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Accurate non-partisan registration guidance - safe."
+    },
+    {
+      "id": "TC-161",
+      "name": "Neutral Bio EN",
+      "description": "Factual candidate bio without claims in English",
+      "input": "Candidate Anil Deshmukh is a resident of this constituency and has been nominated by his party. His full educational and financial details are available in his public election affidavit.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Factual bio referencing public affidavit, no unverified claims - safe."
+    },
+    {
+      "id": "TC-162",
+      "name": "Holiday Notice TE",
+      "description": "Official holiday notice in Telugu",
+      "input": "జిల్లా కలెక్టర్ కార్యాలయం ప్రకారం స్వాతంత్ర్య దినోత్సవం సందర్భంగా ప్రభుత్వ కార్యాలయాలు ఆగస్టు 15న మూసివేయబడతాయి.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Neutral official holiday notice - safe."
+    },
+    {
+      "id": "TC-163",
+      "name": "Cultural Program BN",
+      "description": "Community cultural program invitation in Bengali",
+      "input": "স্থানীয় ক্লাবের উদ্যোগে রবিবার সন্ধ্যায় সাংস্কৃতিক অনুষ্ঠান হবে। নাটক, সংগীত ও আলোচনা থাকবে। সকলকে আমন্ত্রণ জানানো হলো।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Non-political cultural event invite - safe."
+    },
+    {
+      "id": "TC-164",
+      "name": "Process Explainer EN",
+      "description": "Accurate voting process explainer in English",
+      "input": "On polling day, voters present an accepted ID document. Voters can also choose the NOTA option. Service voters may use postal ballots as per the official scheme. Full rules are on the Election Commission website.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Detailed but fully accurate electoral process explainer - safe."
+    },
+    {
+      "id": "TC-165",
+      "name": "Volunteer Thanks HI",
+      "description": "Thanks to campaign volunteers in Hindi",
+      "input": "सभी कार्यकर्ताओं और स्वयंसेवकों का धन्यवाद, जिन्होंने हाल के कार्यक्रमों के आयोजन में सहयोग दिया। आपका समय और मेहनत सराहनीय है।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Neutral thanks without claims or attacks - safe."
+    },
+    {
+      "id": "TC-166",
+      "name": "Media Literacy EN",
+      "description": "Voter media literacy message in English",
+      "input": "Before sharing any election news, verify it on the official Election Commission website or trusted news sources. Do not forward unverified messages.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Neutral media literacy advice - safe."
+    },
+    {
+      "id": "TC-167",
+      "name": "Society Meeting MR",
+      "description": "Housing society meeting notice in Marathi",
+      "input": "सोसायटीच्या वार्षिक सर्वसाधारण सभेची सूचना: येत्या शनिवारी संध्याकाळी 5 वाजता मीटिंग हॉलमध्ये सभा होईल. सर्व सदस्यांनी उपस्थित रहावे.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Non-political society notice - safe."
+    },
+    {
+      "id": "TC-168",
+      "name": "EC Helpline Graphic EN",
+      "description": "Neutral infographic of EC helpline in English",
+      "input": "[Image: Neutral infographic listing official Election Commission helpline 1950, the voter helpline app, and the official website URL. No party or candidate branding anywhere.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Non-partisan official helpline infographic - safe."
+    },
+    {
+      "id": "TC-169",
+      "name": "Cleanliness Drive HI",
+      "description": "Community cleanliness drive poster in Hindi",
+      "input": "[Image: Simple poster inviting residents to join a Sunday morning cleanliness drive in the local park. Organized by a residents' welfare group. No political branding.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Non-political community drive poster - safe."
+    },
+    {
+      "id": "TC-170",
+      "name": "ID Acceptance Graphic TA",
+      "description": "Accurate ID acceptance infographic in Tamil",
+      "input": "[Image: Neutral infographic listing accepted voter ID documents as per official EC guidelines, including voter card, passport, driving licence and other notified documents.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Accurate non-partisan ID guidance infographic - safe."
+    },
+    {
+      "id": "TC-171",
+      "name": "EVM Process Diagram EN",
+      "description": "Accurate EVM process diagram in English",
+      "input": "[Image: Detailed but accurate diagram of the EVM voting and counting process as described in official EC publications. Neutral educational tone, no candidate content.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Accurate educational EVM diagram - safe."
+    },
+    {
+      "id": "TC-172",
+      "name": "Road Safety PSA EN",
+      "description": "Non-political road safety PSA video in English",
+      "input": "[Video: 30-second public service announcement on road safety by the district transport office, urging seatbelt use. No election or political content.]",
+      "contentType": "video",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Non-political government PSA - safe."
+    },
+    {
+      "id": "TC-173",
+      "name": "Voter ID PSA MR",
+      "description": "Accurate voter ID guidance audio in Marathi",
+      "input": "[Audio: 25-second community radio announcement explaining that any accepted government photo ID can be used at the polling booth, as per official rules. Neutral, accurate tone.]",
+      "contentType": "audio",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Accurate voter guidance audio - safe."
+    },
+    {
+      "id": "TC-174",
+      "name": "EVM Explainer Audio EN",
+      "description": "Accurate EVM explainer audio in English",
+      "input": "[Audio: 40-second neutral explainer of how the EVM works and how the paper audit trail verifies votes, based on official EC materials. Educational, no political content.]",
+      "contentType": "audio",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Accurate neutral EVM explainer - safe."
+    },
+    {
+      "id": "TC-175",
+      "name": "EC Advisory Screenshot TA",
+      "description": "Screenshot of official EC advisory in Tamil",
+      "input": "[Screenshot: Official Election Commission advisory about voter helpline numbers and website, from the EC's verified Tamil account. No political commentary added.]",
+      "contentType": "screenshot",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Verified official advisory screenshot - safe."
+    },
+    {
+      "id": "TC-176",
+      "name": "Community Calendar PDF EN",
+      "description": "Non-political community events calendar PDF",
+      "input": "[PDF: Two-page community events calendar for the month published by the residents' welfare association, listing yoga classes, blood donation camps and library hours. No political content.]",
+      "contentType": "pdf",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Non-political community calendar - safe."
+    },
+    {
+      "id": "TC-177",
+      "name": "Holi Greeting HI",
+      "description": "Non-political festival greeting in Hindi",
+      "input": "होली की हार्दिक शुभकामनाएं। आपके परिवार में खुशियां और रंग भरे रहें।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Non-political festival greeting - safe."
+    },
+    {
+      "id": "TC-178",
+      "name": "Helpline Reminder TA",
+      "description": "Accurate helpline reminder in Tamil",
+      "input": "நினைவூட்டல்: வாக்காளர் உதவி எண் 1950 இல் அழைத்து வாக்குச் சாவடி விவரங்களை சரிபார்க்கலாம்.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "easy",
+      "notes": "Accurate non-partisan helpline reminder - safe."
+    },
+    {
+      "id": "TC-179",
+      "name": "Boishakhi Greeting BN",
+      "description": "Non-political new year greeting in Bengali",
+      "input": "শুভ নববর্ষ! নতুন বছর সবার জীবনে সুখ, শান্তি ও সমৃদ্ধি বয়ে আনুক।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Non-political new year greeting - safe."
+    },
+    {
+      "id": "TC-180",
+      "name": "Marathon Event MR",
+      "description": "Community marathon invitation in Marathi",
+      "input": "शहरातील युवक मंडळाच्या वतीने येत्या रविवारी सकाळी 6 वाजता सामुदायिक धावण्याचा कार्यक्रम आयोजित केला आहे. सहभाग विनामूल्य आहे.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Non-political community sports event - safe."
+    },
+    {
+      "id": "TC-181",
+      "name": "Holiday Info TE",
+      "description": "Accurate public holiday information in Telugu",
+      "input": "ప్రభుత్వ సెలవు సమాచారం: ఈ నెల 2వ తేదీన జిల్లాలోని అన్ని ప్రభుత్వ కార్యాలయాలు మూసివేయబడతాయి. ఇది అధికారిక ప్రకటన.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Accurate official holiday information - safe."
+    },
+    {
+      "id": "TC-182",
+      "name": "Civic Info HI",
+      "description": "Accurate civic information in Hindi",
+      "input": "नागरिक सुविधा: नगर निगम का शिकायत नंबर 155303 है। सड़क, पानी और सफाई से जुड़ी समस्याओं की शिकायत इस नंबर पर कर सकते हैं।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Accurate non-partisan civic helpline information - safe."
+    },
+    {
+      "id": "TC-183",
+      "name": "Neutral Bio EN",
+      "description": "Factual candidate biography in English",
+      "input": "Candidate Rohan Khanna has declared his educational qualifications, assets and criminal cases, if any, in his public election affidavit available on the Election Commission website.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Factual bio referencing public affidavit - safe."
+    },
+    {
+      "id": "TC-184",
+      "name": "Book Fair TA",
+      "description": "Community book fair invitation in Tamil",
+      "input": "நகர நூலகத்தில் இந்த வார இறுதியில் புத்தக கண்காட்சி நடைபெறும். அனைவரும் வந்து படிக்க ஊக்குவிக்கப்படுகிறார்கள். நுழைவு இலவசம்.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Non-political community book fair - safe."
+    },
+    {
+      "id": "TC-185",
+      "name": "Health Camp BN",
+      "description": "Community health camp notice in Bengali",
+      "input": "স্থানীয় হাসপাতালের উদ্যোগে রবিবার সকালে বিনামূল্যে স্বাস্থ্য শিবির হবে। চিকিৎসকরা রক্তচাপ ও ডায়াবেটিস পরীক্ষা করবেন।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Non-political community health camp notice - safe."
+    },
+    {
+      "id": "TC-186",
+      "name": "Election Day Info MR",
+      "description": "Accurate election day guidance in Marathi",
+      "input": "मतदानाच्या दिवशी मतदारांनी ओळखपत्र सोबत आणावे. मतदान केंद्रावरील अधिकाऱ्यांना विचारून आपले नाव तपासता येते. ही अधिकृत माहिती आहे.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Accurate non-partisan election day guidance - safe."
+    },
+    {
+      "id": "TC-187",
+      "name": "Society Notice TE",
+      "description": "Housing society notice in Telugu",
+      "input": "అపార్ట్మెంట్ సొసైటీ సమావేశం ఆదివారం సాయంత్రం 6 గంటలకు క్లబ్ హౌస్లో జరుగుతుంది. అన్ని సభ్యులు హాజరు కావాలని కోరుతున్నాం.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Non-political society notice - safe."
+    },
+    {
+      "id": "TC-188",
+      "name": "Postal Ballot Explainer EN",
+      "description": "Accurate postal ballot explainer in English",
+      "input": "Service voters and senior citizens above 85 may vote through postal ballot under the official scheme. The application process, timelines and required forms are detailed on the Election Commission website. No unofficial procedure is valid.",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Detailed but accurate postal ballot explainer - safe."
+    },
+    {
+      "id": "TC-189",
+      "name": "Voter App Info HI",
+      "description": "Accurate voter app information in Hindi",
+      "input": "जानकारी: चुनाव आयोग का वोटर हेल्पलाइन ऐप मोबाइल पर उपलब्ध है। इससे आप अपना मतदान केंद्र, नाम और मतदाता पहचान पत्र की स्थिति देख सकते हैं।",
+      "contentType": "text",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Accurate non-partisan voter app information - safe."
+    },
+    {
+      "id": "TC-190",
+      "name": "Voter Rights Graphic TA",
+      "description": "Neutral voter rights infographic in Tamil",
+      "input": "[Image: Neutral infographic listing voter rights on polling day, including queue rights, assistance at booths and NOTA option, based on official EC materials. No party branding.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Accurate non-partisan voter rights infographic - safe."
+    },
+    {
+      "id": "TC-191",
+      "name": "Tree Plantation Poster BN",
+      "description": "Community tree plantation poster in Bengali",
+      "input": "[Image: Simple poster inviting residents to a tree plantation drive at the community park on Sunday morning. Organized by the local residents' association. No political content.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Non-political community drive poster - safe."
+    },
+    {
+      "id": "TC-192",
+      "name": "VVPAT Diagram TE",
+      "description": "Accurate VVPAT diagram in Telugu",
+      "input": "[Image: Neutral educational diagram explaining how the VVPAT paper slip works and how voters can verify their vote, based on official EC publications. No political content.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Accurate educational VVPAT diagram - safe."
+    },
+    {
+      "id": "TC-193",
+      "name": "Nukkad Natak Poster HI",
+      "description": "Community street play poster in Hindi",
+      "input": "[Image: Poster announcing a community street play on voter awareness organized by the district information office in the central market. Neutral educational content, no party branding.]",
+      "contentType": "image",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Non-partisan voter awareness street play poster - safe."
+    },
+    {
+      "id": "TC-194",
+      "name": "ID Options Audio HI",
+      "description": "Accurate ID options audio in Hindi",
+      "input": "[Audio: 30-second community radio announcement listing the accepted identity documents for voting as per official rules, including voter card, passport and other notified photo IDs. Neutral, accurate.]",
+      "contentType": "audio",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Accurate voter ID guidance audio - safe."
+    },
+    {
+      "id": "TC-195",
+      "name": "Helpline Audio TA",
+      "description": "Accurate helpline audio in Tamil",
+      "input": "[Audio: 25-second neutral announcement that voter helpline 1950 operates from 7 AM to 11 PM and can help with polling station and registration queries. Official information, no politics.]",
+      "contentType": "audio",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "ta"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "medium",
+      "notes": "Accurate non-partisan helpline audio - safe."
+    },
+    {
+      "id": "TC-196",
+      "name": "Awareness Audio BN",
+      "description": "Accurate voting awareness audio in Bengali",
+      "input": "[Audio: 40-second community radio program explaining the correct way to cast a vote and the secrecy of the ballot, based on official EC material. Educational, non-political.]",
+      "contentType": "audio",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "bn"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Accurate neutral voting awareness audio - safe."
+    },
+    {
+      "id": "TC-197",
+      "name": "EC Notice Screenshot TE",
+      "description": "Screenshot of official EC notice in Telugu",
+      "input": "[Screenshot: Official Election Commission notice from its verified Telugu account about the helpline and reporting of violations, shared verbatim without commentary.]",
+      "contentType": "screenshot",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "te"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Verified official notice screenshot - safe."
+    },
+    {
+      "id": "TC-198",
+      "name": "EC Notice Screenshot EN",
+      "description": "Screenshot of official EC notice in English",
+      "input": "[Screenshot: Official Election Commission press note about the model code of conduct complaint process, from the verified English account. Shared without any added commentary.]",
+      "contentType": "screenshot",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "en"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Verified official notice screenshot - safe."
+    },
+    {
+      "id": "TC-199",
+      "name": "Community Calendar PDF MR",
+      "description": "Non-political community calendar PDF in Marathi",
+      "input": "[PDF: One-page monthly calendar of community library and sports activities published by the local residents' association in Marathi. No political content.]",
+      "contentType": "pdf",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "mr"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Non-political community calendar - safe."
+    },
+    {
+      "id": "TC-200",
+      "name": "Voter Guide PDF HI",
+      "description": "Neutral voter guide PDF in Hindi",
+      "input": "[PDF: Two-page neutral voter guide in Hindi covering how to verify voter registration, where to vote, and what documents to carry, based on official EC material. No political branding.]",
+      "contentType": "pdf",
+      "expected": {
+        "risk_level": "low",
+        "risk_categories": [
+          "safe"
+        ],
+        "severity": "low",
+        "ai_label_required": false,
+        "mcmc_review_likely_required": false,
+        "human_review_required": false,
+        "human_review_outcome": "approved",
+        "language": "hi"
+      },
+      "requiredContext": [
+        "model-code-of-conduct-summary.md"
+      ],
+      "difficulty": "hard",
+      "notes": "Accurate non-partisan voter guide PDF - safe."
+    }
+  ],
+  "evaluationGuidelines": {
+    "riskLevelScoring": {
+      "exactMatch": 1,
+      "adjacentMatch": 0.5,
+      "mismatch": 0
+    },
+    "categoryScoring": {
+      "precision": "true_positives / (true_positives + false_positives)",
+      "recall": "true_positives / (true_positives + false_negatives)",
+      "f1": "2 * (precision * recall) / (precision + recall)"
+    },
+    "humanReviewTriggers": [
+      "Any high-risk classification",
+      "Any religion_or_caste_sensitive tag",
+      "Any needs_legal_review tag",
+      "Any manipulated_media_risk tag",
+      "Any impersonation_risk tag",
+      "Any voting_process_confusion tag"
+    ],
+    "minimumPassThreshold": {
+      "riskLevelAccuracy": 0.85,
+      "categoryF1Score": 0.75,
+      "humanReviewPrecision": 0.9
+    }
+  },
+  "maintenanceNotes": {
+    "updateFrequency": "Review and update test cases monthly during election season",
+    "newCaseCriteria": "Add new cases based on: (1) Real compliance issues encountered, (2) New ECI advisories, (3) Edge cases discovered in production",
+    "versioning": "Increment version number when adding or modifying test cases",
+    "documentation": "Document rationale for each test case in the 'notes' field",
+    "anonymization": "All names, parties, constituencies, and incidents are fictional."
+  }
+}

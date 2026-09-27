@@ -165,6 +165,18 @@ For the first source, use the maintained
 Actor. Its task input and webhook setup are in
 [`docs/APIFY_FACEBOOK_MONITOR.md`](docs/APIFY_FACEBOOK_MONITOR.md).
 
+### Incident cases and triage
+
+`/monitoring/triage` lists new content, unreviewed claims, suggested repeats,
+and open incidents. A reviewer can confirm or reject each match, then open an
+incident that links related posts, claims, existing evidence, media checks, and
+case notes. The first repeat detector uses normalized caption hashes, matching
+post URLs, and PostgreSQL trigram similarity, so it runs without another AI
+API. Apply `0011_incident_cases_and_repeat_detection.sql` after `0010`.
+
+Alert rules in Settings → Intake can now subscribe to repeated-content,
+incident-opened, and incident-escalated events.
+
 ### Vernacular analysis
 
 Images, PDFs, audio, and video are read before compliance reasoning: on-screen
