@@ -22,6 +22,8 @@ export type E2eState = {
   user: E2eAccount;
   platformAdmin: E2eAccount;
   platformAdminAvailable: boolean;
+  manager?: E2eAccount;
+  reviewer?: E2eAccount;
 };
 
 export function readE2eState(): E2eState {

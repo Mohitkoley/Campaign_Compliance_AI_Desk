@@ -76,6 +76,26 @@ async function createConfirmedUser(account: E2eAccount) {
   };
 }
 
+async function createWorkspaceMember(
+  supabase: SupabaseClient,
+  account: E2eAccount,
+  organizationId: string,
+  role: "manager" | "reviewer",
+) {
+  const { data, error } = await supabase.auth.admin.createUser({
+    email: account.email,
+    password: account.password,
+    email_confirm: true,
+    user_metadata: { full_name: account.fullName },
+  });
+  if (error || !data.user) throw new Error(`Unable to create E2E ${role}: ${error?.message}`);
+  const { error: profileError } = await supabase.from("profiles").insert({
+    id: data.user.id, organization_id: organizationId, full_name: account.fullName, role,
+  });
+  if (profileError) throw new Error(`Unable to create E2E ${role} profile: ${profileError.message}`);
+  return { ...account, userId: data.user.id, organizationId };
+}
+
 async function globalSetup() {
   loadE2eEnv();
   ensureE2eDefaults();
@@ -102,6 +122,21 @@ async function globalSetup() {
   const seededPlatformAdmin = hasServiceRole
     ? await createConfirmedUser(platformAdmin)
     : platformAdmin;
+  const manager: E2eAccount = {
+    email: `e2e-manager-${runId}@example.com`, password, fullName: `E2E Manager ${runId}`,
+  };
+  const reviewer: E2eAccount = {
+    email: `e2e-reviewer-${runId}@example.com`, password, fullName: `E2E Reviewer ${runId}`,
+  };
+  const e2eAdminClient = hasServiceRole
+    ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { autoRefreshToken: false, persistSession: false } })
+    : null;
+  const seededManager = e2eAdminClient && seededUser.organizationId
+    ? await createWorkspaceMember(e2eAdminClient, manager, seededUser.organizationId, "manager")
+    : manager;
+  const seededReviewer = e2eAdminClient && seededUser.organizationId
+    ? await createWorkspaceMember(e2eAdminClient, reviewer, seededUser.organizationId, "reviewer")
+    : reviewer;
 
   const state: E2eState = {
     runId,
@@ -111,6 +146,8 @@ async function globalSetup() {
     user: seededUser,
     platformAdmin: seededPlatformAdmin,
     platformAdminAvailable: hasServiceRole,
+    manager: seededManager,
+    reviewer: seededReviewer,
   };
 
   writeFileSync(e2eStatePath, `${JSON.stringify(state, null, 2)}\n`);

@@ -177,6 +177,27 @@ API. Apply `0011_incident_cases_and_repeat_detection.sql` after `0010`.
 Alert rules in Settings → Intake can now subscribe to repeated-content,
 incident-opened, and incident-escalated events.
 
+### Pilot operations and launch checks
+
+Pitching and operational drafts are kept under [`docs/pitching`](docs/pitching):
+
+- [`pricing-support-model.md`](docs/pitching/pricing-support-model.md)
+- [`onboarding-checklist.md`](docs/pitching/onboarding-checklist.md)
+- [`incident-response-sla.md`](docs/pitching/incident-response-sla.md)
+- [`privacy-data-retention-policy-india.md`](docs/pitching/privacy-data-retention-policy-india.md)
+- [`live-pilot-validation.md`](docs/pitching/live-pilot-validation.md)
+
+The monitoring smoke suite is in [`e2e/monitoring.spec.ts`](e2e/monitoring.spec.ts).
+Run it against a non-production Supabase project with:
+
+```bash
+E2E_BASE_URL=http://127.0.0.1:3100 npm run test:e2e -- e2e/monitoring.spec.ts
+```
+
+Set `E2E_APIFY_TASK_ID` and `E2E_APIFY_DATASET_ID` only when intentionally
+running the live webhook smoke. Set `CRON_SECRET` to include the authorized
+retention-cron check. The suite refuses production Supabase targets.
+
 ### Vernacular analysis
 
 Images, PDFs, audio, and video are read before compliance reasoning: on-screen
