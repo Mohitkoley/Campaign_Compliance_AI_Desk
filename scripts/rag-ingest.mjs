@@ -100,12 +100,20 @@ function chunkMarkdown(markdown) {
 }
 
 function getEmbeddingConfig() {
+  const xkiroKey = process.env.XKIRO_API_KEY;
+  const xkiroUrl = process.env.XKIRO_BASE_URL || "https://api.xkiro.com/v1";
+  if (xkiroKey) {
+    return {
+      apiKey: xkiroKey,
+      endpoint: `${xkiroUrl.replace(/\/+$/, "")}/embeddings`,
+    };
+  }
   const oaibestKey = process.env.OAIBEST_API_KEY;
   const oaibestUrl = process.env.OAIBEST_BASE_URL;
   if (oaibestKey && oaibestUrl) {
     return { 
       apiKey: oaibestKey, 
-      endpoint: `${oaibestUrl}/v1/embeddings` 
+      endpoint: `${oaibestUrl.replace(/\/+$/, "")}/v1/embeddings`
     };
   }
   const openaiKey = process.env.OPENAI_API_KEY;

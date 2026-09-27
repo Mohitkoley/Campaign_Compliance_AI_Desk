@@ -64,7 +64,7 @@ type AiRuntimeEnvironment = "development" | "production";
 type AiSettingRow = {
   id: string;
   environment: AiRuntimeEnvironment;
-  provider: "openai" | "oaibest" | "airforce";
+  provider: "openai" | "oaibest" | "airforce" | "xkiro";
   api_key_hint: string;
   base_url: string | null;
   analysis_model: string | null;
@@ -214,7 +214,8 @@ export default async function SuperAdminPage() {
                 <option value="development">Development</option>
                 <option value="production">Production</option>
               </Select>
-              <Select name="provider" label="Provider" defaultValue="oaibest">
+              <Select name="provider" label="Provider" defaultValue="xkiro">
+                <option value="xkiro">Xkiro · Mistral Large</option>
                 <option value="oaibest">OAIBEST</option>
                 <option value="openai">OpenAI</option>
                 <option value="airforce">Airforce</option>
@@ -229,13 +230,13 @@ export default async function SuperAdminPage() {
               <Input
                 name="base_url"
                 label="Base URL"
-                placeholder="https://api.oaibest.com"
+                placeholder="https://api.xkiro.com/v1"
               />
               <div className="grid grid-cols-2 gap-3">
                 <Input
                   name="analysis_model"
                   label="Analysis model"
-                  placeholder="gpt-4o-mini"
+                  placeholder="mistralai/mistral-large-2512"
                 />
                 <Input
                   name="embedding_model"
@@ -686,6 +687,7 @@ function RuntimeEnvironmentSwitch({
 }
 
 function providerLabel(provider: AiSettingRow["provider"]) {
+  if (provider === "xkiro") return "Xkiro · Mistral Large";
   if (provider === "oaibest") return "OAIBEST";
   if (provider === "airforce") return "Airforce";
   return "OpenAI";

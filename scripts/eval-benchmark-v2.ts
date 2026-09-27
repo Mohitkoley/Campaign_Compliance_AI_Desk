@@ -71,6 +71,7 @@ const IS_SMOKE = LIMIT != null;
 function resolveProvider() {
   const preferred = (process.env.PROVIDER || "").toLowerCase().trim();
   const candidates = [
+    { provider: "xkiro", key: process.env.XKIRO_API_KEY || "", baseUrl: process.env.XKIRO_BASE_URL || "https://api.xkiro.com/v1" },
     { provider: "oaibest", key: process.env.OAIBEST_API_KEY || "", baseUrl: process.env.OAIBEST_BASE_URL || "https://api.oaibest.com" },
     { provider: "openai", key: process.env.OPENAI_API_KEY || "", baseUrl: "https://api.openai.com" },
     { provider: "airforce", key: process.env.AIRFORCE_API_KEY || "", baseUrl: "https://api.airforce" },
@@ -223,7 +224,7 @@ async function postChatCompletions(endpoint: string, apiKey: string, body: unkno
 async function callOpenAI(prompt: string) {
   const cfg = resolveProvider();
   if (!cfg) {
-    throw new Error("No OpenAI-compatible API key found (set OAIBEST_API_KEY, OPENAI_API_KEY, or AIRFORCE_API_KEY).");
+    throw new Error("No OpenAI-compatible API key found (set XKIRO_API_KEY, OAIBEST_API_KEY, OPENAI_API_KEY, or AIRFORCE_API_KEY).");
   }
   const endpoint = `${normalizeBaseUrl(cfg.baseUrl)}/chat/completions`;
   const body = {

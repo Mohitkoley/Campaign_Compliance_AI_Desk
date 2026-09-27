@@ -2,7 +2,7 @@ import "server-only";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
-export type AiProvider = "openai" | "oaibest" | "airforce";
+export type AiProvider = "openai" | "oaibest" | "airforce" | "xkiro";
 export type AiRuntimeEnvironment = "development" | "production";
 
 export type EffectiveAiProviderConfig = {
@@ -30,6 +30,8 @@ type PlatformAiSettingRow = {
 
 const defaultAnalysisModel = process.env.OPENAI_ANALYSIS_MODEL || "gpt-4o-mini";
 const defaultEmbeddingModel = process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small";
+const xkiroAnalysisModel = process.env.XKIRO_ANALYSIS_MODEL || "mistralai/mistral-large-2512";
+const xkiroEmbeddingModel = process.env.XKIRO_EMBEDDING_MODEL || defaultEmbeddingModel;
 
 export function normalizeOpenAiBaseUrl(baseUrl: string) {
   const trimmed = baseUrl.replace(/\/+$/, "");
@@ -49,6 +51,18 @@ function currentProcessEnvironment(): AiRuntimeEnvironment {
 }
 
 function envFallbackConfig(): EffectiveAiProviderConfig | null {
+  if (process.env.XKIRO_API_KEY) {
+    return {
+      provider: "xkiro",
+      environment: currentProcessEnvironment(),
+      apiKey: process.env.XKIRO_API_KEY,
+      baseUrl: process.env.XKIRO_BASE_URL || "https://api.xkiro.com/v1",
+      analysisModel: xkiroAnalysisModel,
+      embeddingModel: xkiroEmbeddingModel,
+      source: "env",
+    };
+  }
+
   if (process.env.OAIBEST_API_KEY) {
     return {
       provider: "oaibest",
@@ -89,6 +103,7 @@ function envFallbackConfig(): EffectiveAiProviderConfig | null {
 }
 
 function defaultBaseUrl(provider: AiProvider) {
+  if (provider === "xkiro") return process.env.XKIRO_BASE_URL || "https://api.xkiro.com/v1";
   if (provider === "oaibest") return process.env.OAIBEST_BASE_URL || "https://api.oaibest.com";
   if (provider === "airforce") return "https://api.airforce";
   return "https://api.openai.com";
@@ -129,8 +144,8 @@ export async function getEffectiveAiProviderConfig(): Promise<EffectiveAiProvide
     environment: data.environment,
     apiKey: data.api_key,
     baseUrl: data.base_url || defaultBaseUrl(data.provider),
-    analysisModel: data.analysis_model || defaultAnalysisModel,
-    embeddingModel: data.embedding_model || defaultEmbeddingModel,
+    analysisModel: data.analysis_model || (data.provider === "xkiro" ? xkiroAnalysisModel : defaultAnalysisModel),
+    embeddingModel: data.embedding_model || (data.provider === "xkiro" ? xkiroEmbeddingModel : defaultEmbeddingModel),
     source: "platform",
   };
 }

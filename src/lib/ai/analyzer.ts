@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import OpenAI from "openai";
 
 import { detectScriptLanguage, resolveLanguage } from "@/lib/ai/languages";
 import { analyzeCreativeMock } from "@/lib/ai/mock";
@@ -9,7 +10,7 @@ import {
 } from "@/lib/ai/multimodal";
 import {
   getEffectiveAiProviderConfig,
-  openAiCompatibleEndpoint,
+  normalizeOpenAiBaseUrl,
 } from "@/lib/ai/provider-config";
 import {
   createComplianceReviewPrompt,
@@ -29,15 +30,6 @@ type AnalyzeInput = {
   organizationId: string;
   /** Language declared by the submitter, if any. */
   language?: string | null;
-};
-
-type ChatCompletionResponse = {
-  choices?: Array<{
-    message?: {
-      content?: string;
-    };
-  }>;
-  error?: { message?: string };
 };
 
 function creativeText(input: AnalyzeInput) {
@@ -94,36 +86,34 @@ async function analyzeWithOpenAI({
     promptContext,
   );
 
-  const response = await fetch(openAiCompatibleEndpoint(config.baseUrl, "chat/completions"), {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${config.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: config.analysisModel,
-      messages: [
-        { role: "system", content: complianceSystemPrompt },
-        { role: "user", content: prompt },
-      ],
-      response_format: {
-        type: "json_schema",
+  const client = new OpenAI({
+    apiKey: config.apiKey,
+    baseURL: normalizeOpenAiBaseUrl(config.baseUrl),
+  });
+
+  // xKiro documents JSON-object mode for its OpenAI-compatible gateway. The
+  // application still validates the returned object against the full schema.
+  const responseFormat = config.provider === "xkiro"
+    ? { type: "json_object" as const }
+    : {
+        type: "json_schema" as const,
         json_schema: {
           name: "compliance_analysis",
           schema: analysisJsonSchema,
           strict: true,
         },
-      },
-    }),
+      };
+
+  const response = await client.chat.completions.create({
+      model: config.analysisModel,
+      messages: [
+        { role: "system", content: complianceSystemPrompt },
+        { role: "user", content: prompt },
+      ],
+      response_format: responseFormat,
   });
 
-  const payload = (await response.json()) as ChatCompletionResponse;
-
-  if (!response.ok) {
-    throw new Error(payload.error?.message ?? `AI analysis failed: ${response.status}`);
-  }
-
-  const text = payload.choices?.[0]?.message?.content;
+  const text = response.choices[0]?.message?.content;
   if (!text) return null;
 
   const parsed = validateComplianceAnalysis(JSON.parse(text));
