@@ -3,6 +3,7 @@ import { ArrowLeft, ExternalLink, FileText } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { StatusBadge } from "@/components/badge";
+import { ConfirmSubmit } from "@/components/confirm-submit";
 import { SetupNotice } from "@/components/setup-notice";
 import { requireUser } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
