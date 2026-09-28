@@ -47,7 +47,11 @@ loadProjectEnv({ rootDir: ROOT });
 // Config
 // ---------------------------------------------------------------------------
 const ANALYZER = (process.env.ANALYZER || "mock").toLowerCase();
-const MODEL = process.env.MODEL || process.env.OPENAI_ANALYSIS_MODEL || "gpt-4o-mini";
+const MODEL = process.env.MODEL || (
+  process.env.OPENROUTER_API_KEY
+    ? process.env.OPENROUTER_ANALYSIS_MODEL || "stealth/space-bunny-alpha"
+    : process.env.OPENAI_ANALYSIS_MODEL || "gpt-4o-mini"
+);
 const RAG = (process.env.RAG || "on").toLowerCase() === "on";
 const LIMIT = process.env.LIMIT ? Number.parseInt(process.env.LIMIT, 10) : null;
 const RESUME = process.env.RESUME !== "0";
@@ -71,6 +75,7 @@ const IS_SMOKE = LIMIT != null;
 function resolveProvider() {
   const preferred = (process.env.PROVIDER || "").toLowerCase().trim();
   const candidates = [
+    { provider: "openrouter", key: process.env.OPENROUTER_API_KEY || "", baseUrl: process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1" },
     { provider: "xkiro", key: process.env.XKIRO_API_KEY || "", baseUrl: process.env.XKIRO_BASE_URL || "https://api.xkiro.com/v1" },
     { provider: "oaibest", key: process.env.OAIBEST_API_KEY || "", baseUrl: process.env.OAIBEST_BASE_URL || "https://api.oaibest.com" },
     { provider: "openai", key: process.env.OPENAI_API_KEY || "", baseUrl: "https://api.openai.com" },

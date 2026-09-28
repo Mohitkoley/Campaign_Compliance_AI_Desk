@@ -16,6 +16,13 @@ export async function generateEmbedding(input: string) {
     return null;
   }
 
+  // OpenRouter is used here for chat analysis. Its catalog does not provide
+  // a guaranteed embedding endpoint/model for this application, so let RAG
+  // fall back to the keyword retriever instead of blocking creative intake.
+  if (config.provider === "openrouter") {
+    return null;
+  }
+
   const response = await fetch(openAiCompatibleEndpoint(config.baseUrl, "embeddings"), {
     method: "POST",
     headers: {

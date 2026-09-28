@@ -257,7 +257,7 @@ export async function upsertAiProviderConfig(formData: FormData) {
     throw new Error("Choose development or production.");
   }
 
-  if (provider !== "openai" && provider !== "oaibest" && provider !== "airforce" && provider !== "xkiro") {
+  if (provider !== "openai" && provider !== "oaibest" && provider !== "airforce" && provider !== "xkiro" && provider !== "openrouter") {
     throw new Error("Choose a supported provider.");
   }
 

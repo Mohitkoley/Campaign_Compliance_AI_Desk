@@ -121,6 +121,8 @@ export function forceDeterministicAiForE2e() {
 
   process.env.AIRFORCE_API_KEY = "";
   process.env.OPENAI_API_KEY = "";
+  process.env.OPENROUTER_API_KEY = "";
+  process.env.OPENROUTER_BASE_URL = "";
   process.env.GEMINI_API_KEY = "";
   process.env.OAIBEST_API_KEY = "";
   process.env.OAIBEST_BASE_URL = "";

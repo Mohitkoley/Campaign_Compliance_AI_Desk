@@ -18,7 +18,11 @@ import {
   type CompliancePromptContext,
 } from "@/lib/ai/prompts";
 import { retrieveComplianceContext, splitRetrievedContext } from "@/lib/ai/retrieval";
-import { analysisJsonSchema, validateComplianceAnalysis } from "@/lib/ai/schemas";
+import {
+  analysisJsonSchema,
+  approvedRiskCategories,
+  validateComplianceAnalysis,
+} from "@/lib/ai/schemas";
 import type { AnalysisReport, SourceType } from "@/lib/types";
 
 type AnalyzeInput = {
@@ -31,6 +35,159 @@ type AnalyzeInput = {
   /** Language declared by the submitter, if any. */
   language?: string | null;
 };
+
+function normalizeOpenRouterAnalysis(value: unknown) {
+  if (!value || typeof value !== "object") return value;
+
+  const source = value as Record<string, unknown>;
+  const riskLevel = typeof source.risk_level === "string"
+    ? source.risk_level.toLowerCase()
+    : source.risk_level;
+  const rawRiskCategories = Array.isArray(source.risk_categories)
+    ? source.risk_categories
+    : Array.isArray(source.risk_flags)
+      ? source.risk_flags
+      : [];
+  const categoryNames = rawRiskCategories.map((category) => {
+    if (typeof category === "string") return category.toLowerCase();
+    if (!category || typeof category !== "object") return null;
+
+    const name = (category as Record<string, unknown>).category;
+    if (typeof name !== "string") return null;
+
+    const categoryMap: Record<string, string[]> = {
+      political_advertisement: ["mcmc_review_likely_required"],
+      mcmc_pre_certification: ["mcmc_review_likely_required"],
+      uncited_defamatory_allegation: ["uncited_claim", "personal_attack", "needs_legal_review"],
+      polling_information: ["voting_process_confusion"],
+      hate_or_abuse: ["hate_or_abuse_risk"],
+      misinformation: ["misinformation_risk"],
+      manipulated_media: ["manipulated_media_risk"],
+      religion_or_caste: ["religion_or_caste_sensitive"],
+    };
+    return categoryMap[name.toLowerCase()] ?? [name.toLowerCase()];
+  }).flat().filter((category): category is string => Boolean(category));
+  const riskCategories = [...new Set(categoryNames)].filter((category) =>
+    (approvedRiskCategories as readonly string[]).includes(category),
+  );
+  const issueExplanations = Array.isArray(source.issues)
+    ? source.issues
+    : Array.isArray(source.issue_explanations)
+      ? source.issue_explanations
+      : rawRiskCategories.filter((category) => category && typeof category === "object");
+  const booleanCategoryMap: Array<[string, string]> = [
+    ["ai_label_required", "ai_label_missing"],
+    ["ai_label_missing", "ai_label_missing"],
+    ["mcmc_review_likely_required", "mcmc_review_likely_required"],
+    ["needs_mcmc_review", "mcmc_review_likely_required"],
+    ["misinformation_risk", "misinformation_risk"],
+    ["manipulated_media_risk", "manipulated_media_risk"],
+    ["personal_attack", "personal_attack"],
+    ["uncited_claim", "uncited_claim"],
+    ["voting_process_confusion", "voting_process_confusion"],
+    ["religion_or_caste_sensitive", "religion_or_caste_sensitive"],
+    ["hate_or_abuse_risk", "hate_or_abuse_risk"],
+    ["official_account_disclosure_needed", "official_account_disclosure_needed"],
+  ];
+  for (const [sourceKey, category] of booleanCategoryMap) {
+    if (source[sourceKey] === true && !riskCategories.includes(category)) {
+      riskCategories.push(category);
+    }
+  }
+  const issueTexts = issueExplanations.map((issue) => {
+    if (!issue || typeof issue !== "object") return "";
+    const item = issue as Record<string, unknown>;
+    return [item.rule_title, item.issue, item.category]
+      .filter((value): value is string => typeof value === "string")
+      .join(" ")
+      .toLowerCase();
+  });
+  const inferredCategories = [
+    [/(political|mcmc|advertisement)/, "mcmc_review_likely_required"],
+    [/(defamatory|serious allegation|personal attack|corrupt)/, "uncited_claim"],
+    [/(defamatory|serious allegation|personal attack)/, "personal_attack"],
+    [/(defamatory|serious allegation|personal attack)/, "needs_legal_review"],
+    [/(polling|voting)/, "voting_process_confusion"],
+    [/(ai|synthetic|deepfake)/, "ai_label_missing"],
+    [/(source|attribution|uncited)/, "uncited_claim"],
+  ] as const;
+  for (const [pattern, category] of inferredCategories) {
+    if (issueTexts.some((text) => pattern.test(text)) && !riskCategories.includes(category)) {
+      riskCategories.push(category);
+    }
+  }
+  const issues = issueExplanations.map((issue) => {
+    if (!issue || typeof issue !== "object") return issue;
+
+    const item = issue as Record<string, unknown>;
+    const evidence = Array.isArray(item.evidence)
+      ? item.evidence.filter((entry): entry is string => typeof entry === "string").join("\n")
+      : typeof item.evidence === "string"
+        ? item.evidence
+        : "";
+
+    return {
+      rule_source: typeof item.rule_source === "string"
+        ? item.rule_source
+        : typeof item.source_reference === "string"
+          ? item.source_reference
+          : "OpenRouter analysis",
+      rule_title: typeof item.rule_title === "string"
+        ? item.rule_title
+        : typeof item.issue === "string"
+          ? item.issue
+          : typeof item.category === "string"
+            ? item.category
+          : "Potential compliance issue",
+      evidence,
+      explanation: typeof item.explanation === "string" ? item.explanation : "",
+      suggested_fix: typeof item.suggested_fix === "string"
+        ? item.suggested_fix
+        : "Review and address this issue before publication.",
+      severity: typeof item.severity === "string" &&
+        ["high", "medium", "low"].includes(item.severity.toLowerCase())
+        ? item.severity.toLowerCase() as "high" | "medium" | "low"
+        : riskLevel === "high"
+          ? "high"
+          : riskLevel === "medium"
+            ? "medium"
+            : "low",
+    };
+  });
+
+  const booleanValue = (key: string, fallback = false) =>
+    typeof source[key] === "boolean" ? source[key] : fallback;
+
+  return {
+    ...source,
+    risk_level: riskLevel,
+    risk_categories: riskCategories,
+    issues,
+    ai_label_required: booleanValue(
+      "ai_label_required",
+      booleanValue("ai_label_missing") || booleanValue("synthetic_content_disclosure_needed"),
+    ),
+    mcmc_review_likely_required: booleanValue(
+      "mcmc_review_likely_required",
+      booleanValue("needs_mcmc_review"),
+    ),
+    human_review_required: booleanValue(
+      "human_review_required",
+      booleanValue("needs_legal_review", true),
+    ),
+    safe_rewrite_suggestions: Array.isArray(source.safe_rewrite_suggestions)
+      ? source.safe_rewrite_suggestions
+      : [],
+    original_language_rewrites: Array.isArray(source.original_language_rewrites)
+      ? source.original_language_rewrites
+      : [],
+    final_recommendation: typeof source.final_recommendation === "string"
+      ? source.final_recommendation
+      : typeof source.overall_assessment === "string"
+        ? source.overall_assessment
+        : "AI-assisted risk review completed. Human review is recommended.",
+  };
+}
 
 function creativeText(input: AnalyzeInput) {
   return [input.title, input.rawText, input.hasFile ? `Uploaded ${input.sourceType} file` : null]
@@ -93,7 +250,7 @@ async function analyzeWithOpenAI({
 
   // xKiro documents JSON-object mode for its OpenAI-compatible gateway. The
   // application still validates the returned object against the full schema.
-  const responseFormat = config.provider === "xkiro"
+  const responseFormat = config.provider === "xkiro" || config.provider === "openrouter"
     ? { type: "json_object" as const }
     : {
         type: "json_schema" as const,
@@ -111,12 +268,22 @@ async function analyzeWithOpenAI({
         { role: "user", content: prompt },
       ],
       response_format: responseFormat,
+      ...(config.provider === "openrouter"
+        ? {
+            max_tokens: Number(process.env.OPENROUTER_MAX_TOKENS || 8000),
+            reasoning_effort: (process.env.OPENROUTER_REASONING_EFFORT || "low") as "low" | "minimal" | "medium" | "high" | "xhigh" | "max",
+          }
+        : {}),
   });
 
   const text = response.choices[0]?.message?.content;
   if (!text) return null;
 
-  const parsed = validateComplianceAnalysis(JSON.parse(text));
+  const parsed = validateComplianceAnalysis(
+    config.provider === "openrouter"
+      ? normalizeOpenRouterAnalysis(JSON.parse(text))
+      : JSON.parse(text),
+  );
 
   if (!parsed.success) {
     throw new Error(parsed.error.message);

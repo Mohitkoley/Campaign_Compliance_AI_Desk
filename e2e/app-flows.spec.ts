@@ -33,11 +33,11 @@ test.describe("authenticated feature workflows", () => {
 
     await page.goto("/creatives/new");
     await page.getByPlaceholder("Poster for candidate rally").fill(title);
-    await page.getByRole("combobox").selectOption("text");
-    await page.getByPlaceholder("English, Hindi, Bengali...").fill("English");
+    await page.getByLabel("Source type").selectOption("text");
+    await page.getByLabel("Language").selectOption("en");
     await page.getByPlaceholder("Campaign context or platform").fill("E2E social post");
     await page
-      .getByPlaceholder("Paste script, social caption, visible poster text, PDF excerpt, or transcript.")
+      .locator('textarea[name="raw_text"]')
       .fill(
         "Vote for our campaign. This ad claims the opponent is corrupt and mentions polling date details.",
       );
