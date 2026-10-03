@@ -179,6 +179,10 @@ def rebuild_corpus(include_docs: bool) -> None:
             child.unlink(missing_ok=True)
 
     corpus_items = COMMON_CORPUS_ITEMS + (DOC_CORPUS_ITEMS if include_docs else CODE_ONLY_CORPUS_ITEMS)
+    if not include_docs:
+        # Graphify treats JSON configuration as a document. Leave it out of the
+        # AST-only corpus so `graphify update` remains entirely local.
+        corpus_items = [item for item in corpus_items if not item.endswith(".json")]
 
     for item in corpus_items:
         source = REPO_ROOT / item
@@ -186,7 +190,13 @@ def rebuild_corpus(include_docs: bool) -> None:
             continue
         target = CORPUS_DIR / item
         target.parent.mkdir(parents=True, exist_ok=True)
-        os.symlink(source, target, target_is_directory=source.is_dir())
+        # Graphify does not follow directory symlinks while discovering source
+        # files. Stage real copies so both full extracts and incremental updates
+        # see the selected project corpus.
+        if source.is_dir():
+            shutil.copytree(source, target, dirs_exist_ok=True)
+        else:
+            shutil.copy2(source, target)
 
 
 def reset_corpus_outputs() -> None:
@@ -279,11 +289,14 @@ def run_graphify(mode: str, extra_args: list[str]) -> None:
     if include_docs and mode != "update":
         reset_corpus_outputs()
 
-    if mode == "update" or not include_docs:
+    has_existing_graph = (CORPUS_DIR / "graphify-out" / "graph.json").exists()
+    if mode == "update" and has_existing_graph:
         command = graphify_command(python_bin) + ["update", str(CORPUS_DIR)]
     else:
         command = graphify_command(python_bin) + ["extract", str(CORPUS_DIR)]
 
+    if not include_docs and command[1] == "extract":
+        command.append("--code-only")
     command.extend(extra_args)
     if not include_docs:
         print(
@@ -292,6 +305,15 @@ def run_graphify(mode: str, extra_args: list[str]) -> None:
             file=sys.stderr,
         )
     run_command(command, cwd=REPO_ROOT, env=env)
+    # `extract --code-only` writes the raw graph but does not produce the
+    # report or HTML visualization. Generate them locally without attempting
+    # LLM community labels when this is the first graph build.
+    if mode == "update" and not has_existing_graph and not include_docs:
+        run_command(
+            graphify_command(python_bin) + ["cluster-only", str(CORPUS_DIR), "--no-label"],
+            cwd=REPO_ROOT,
+            env=env,
+        )
     if mode == "wiki":
         build_wiki(python_bin)
     sync_outputs()
