@@ -64,12 +64,14 @@ Open `http://localhost:3000`.
 
 ## WebMCP readiness
 
-The authenticated workspace progressively exposes native [WebMCP](https://developer.chrome.com/docs/ai/webmcp/imperative-api) tools in supporting browsers. Browsers without WebMCP continue to work normally.
+The authenticated workspace progressively exposes native [WebMCP](https://developer.chrome.com/docs/ai/webmcp/imperative-api) tools in supporting browsers. Browsers without WebMCP continue to work normally. The same command layer is also available in every signed-in screen through **Compliance Copilot** (`Cmd/Ctrl + K`). Copilot reads an RLS-scoped workspace snapshot and can respond with purpose-built metric, record, alert, or action interfaces. Conversation history is stored in Supabase and is private to the signed-in workspace member.
 
-- `open_compliance_section` opens an allowed workspace section without modifying data.
+- `open_compliance_section` opens any allowed creative, MCMC, monitoring, evidence, reporting, settings, or administration section without modifying data.
+- `ask_compliance_copilot` sends a task to the central assistant, which selects the appropriate dynamic interface and workflow.
+- `get_compliance_workspace_capabilities` returns the routes and workflows available to the signed-in user.
 - `get_dashboard_overview` is available only on the dashboard and returns the visible metrics and recent-creative statuses. Its output is marked as untrusted content because creative metadata can be user- or externally supplied.
 
-No tool creates, changes, deletes, publishes, or certifies compliance records. Those workflows remain in the regular UI so that human review and confirmation stay explicit. For a production rollout, enroll the deployed origin in Chrome's WebMCP origin trial while the API remains experimental.
+WebMCP and Copilot can inspect, route, and prepare work. They do not silently create, change, delete, publish, or certify compliance records; consequential workflows route into the regular UI so that human review and confirmation stay explicit. For a production rollout, enroll the deployed origin in Chrome's WebMCP origin trial while the API remains experimental.
 
 ## Desktop Wrapper
 

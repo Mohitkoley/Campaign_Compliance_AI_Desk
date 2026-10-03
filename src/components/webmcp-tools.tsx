@@ -17,13 +17,25 @@ type DashboardOverview = {
 };
 
 const workspaceSections = {
+  copilot: "/copilot",
   dashboard: "/dashboard",
   new_creative: "/creatives/new",
+  bulk_review: "/creatives/bulk",
   mcmc: "/mcmc",
+  mcmc_packets: "/mcmc/packets",
   reports: "/reports",
   evidence: "/evidence",
+  evidence_compare: "/evidence/compare",
+  complaint_packets: "/evidence/complaints",
+  public_monitor: "/monitoring",
+  monitoring_triage: "/monitoring/triage",
+  monitoring_incidents: "/monitoring/incidents",
+  response_drafts: "/monitoring/responses",
+  verdict_library: "/monitoring/verdicts",
   vault: "/vault",
   settings: "/settings",
+  team_settings: "/settings/team",
+  intake_settings: "/settings/intake",
   help: "/help",
   super_admin: "/super-admin",
 } as const;
@@ -97,6 +109,60 @@ export function WebMcpTools({
             path: target,
           });
         },
+      },
+      {
+        name: "ask_compliance_copilot",
+        title: "Ask the compliance copilot",
+        description:
+          "Open the platform's central AI command center with a request. Use this to inspect workspace data, choose the right workflow, or present a dynamic interface for the user's goal.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            prompt: {
+              type: "string",
+              description: "The task or question to send to the compliance copilot.",
+            },
+          },
+          required: ["prompt"],
+          additionalProperties: false,
+        },
+        annotations: {
+          readOnlyHint: false,
+          untrustedContentHint: false,
+          consequentialHint: false,
+        },
+        execute: ({ prompt }) => {
+          if (typeof prompt !== "string" || !prompt.trim()) {
+            throw new Error("Provide a request for the compliance copilot.");
+          }
+          window.dispatchEvent(new CustomEvent("compliance-ai-command", {
+            detail: { prompt: prompt.trim().slice(0, 3000) },
+          }));
+          return toolResult("Sent the requested task to the compliance copilot.", {
+            prompt: prompt.trim().slice(0, 3000),
+            page: pathname,
+          });
+        },
+      },
+      {
+        name: "get_compliance_workspace_capabilities",
+        title: "Get workspace capabilities",
+        description:
+          "List the workflows and destinations available in this signed-in compliance workspace.",
+        inputSchema: { type: "object", additionalProperties: false },
+        annotations: {
+          readOnlyHint: true,
+          untrustedContentHint: false,
+          consequentialHint: false,
+        },
+        execute: () => toolResult("Available compliance workflows retrieved.", {
+          currentPage: pathname,
+          sections: availableSections.map((section) => ({
+            id: section,
+            path: workspaceSections[section as WorkspaceSection],
+          })),
+          safetyBoundary: "AI output is risk-detection assistance, not legal approval. Mutating workflows require user review and confirmation in the product UI.",
+        }),
       },
     ];
 

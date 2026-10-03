@@ -1,4 +1,5 @@
-import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ExternalLink } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { SetupNotice } from "@/components/setup-notice";
@@ -39,31 +40,82 @@ const resourceLinks = [
   },
 ];
 
-const modules = [
+const quickStart = [
   {
-    title: "Creative Compliance Checker",
+    step: "1",
+    title: "Screen a creative before it goes live",
     description:
-      "Upload posters, paste text, or submit PDFs to receive an AI-assisted compliance risk report. Checks for missing AI labels, MCMC review requirements, MCC violations, unsupported claims, personal attacks, hate/abuse risk, and misinformation.",
+      "Submit a caption, poster, PDF, audio clip, video, or screenshot. Add the campaign context and keep the original file where possible.",
+    href: "/creatives/new",
+    action: "Submit a creative",
   },
   {
-    title: "MCMC Checklist Helper",
+    step: "2",
+    title: "Read, correct, and route the report",
     description:
-      "Track advertisement pre-certification submissions. Manage creative files, scripts, platforms, publish dates, approval status, rejection reasons, and expenditure notes through a full status workflow.",
+      "Review the risk findings, extracted text or transcript, source context, and suggested rewrites. Record the human decision before publishing.",
+    href: "/dashboard",
+    action: "Open dashboard",
   },
   {
-    title: "Fake Content Evidence Desk",
+    step: "3",
+    title: "Use the specialist workflow when needed",
     description:
-      "Report suspicious or manipulated content. Store URLs, screenshots, videos, and news clippings with risk classification. Generate evidence packets, complaint drafts, and internal escalation notes.",
+      "Move work needing pre-certification to MCMC, suspected fake media to Evidence, and observed public claims to Public Monitor.",
+    href: "/mcmc",
+    action: "Open MCMC",
+  },
+];
+
+const workflows = [
+  {
+    title: "Creative screening and review",
+    description:
+      "Screen individual or bulk uploads for compliance risk before publication. The desk can read visible text, transcribe supported audio or video, work in the original language, flag possible AI-labelling or MCMC needs, and show the retrieved rule context behind a report. Print the report and record the human review decision; AI findings are not approval.",
+    href: "/creatives/new",
+    action: "New creative",
   },
   {
-    title: "Evidence Vault",
+    title: "Bulk and WhatsApp intake",
     description:
-      "Immutable audit trail of all reviewed content — uploaded files, original text, AI reports, human reviewer decisions, approval/rejection notes, MCMC status, and exported reports. Proves what the team reviewed and when.",
+      "Upload a campaign batch when many assets need review, or let registered team numbers forward a poster, reel, audio clip, PDF, or caption through WhatsApp. WhatsApp submissions are stored and audited in the same workflow as web uploads; configure permitted senders and high-risk alerts in Settings.",
+    href: "/creatives/bulk",
+    action: "Bulk upload",
   },
   {
-    title: "Human Review Workflow",
+    title: "MCMC checklist and submission packets",
     description:
-      "Role-based review (Admin, Social Media Manager, Legal/Compliance, Candidate Office) with status flow: pending analysis → AI complete → human review → legal review → approved/rejected/published.",
+      "Track a political advertisement from draft through review, submission, approval, publication, revision, or rejection. Build a preparation packet with the linked creative, script or transcript, telecast plan, expenditure statement, and checklist. A person submits it; only the committee can certify it.",
+    href: "/mcmc",
+    action: "Track pre-certification",
+  },
+  {
+    title: "Evidence, media forensics, and comparison",
+    description:
+      "Preserve a suspicious file, its source URL, observation time, and content hash. Register official handles to help spot impersonation signals, compare a circulating image or video with a known original, and issue a record certificate. Results describe observable indications, not proof that media is fake or genuine.",
+    href: "/evidence",
+    action: "Open evidence desk",
+  },
+  {
+    title: "Complaint preparation",
+    description:
+      "Create a structured fact pack from a preserved assessment with recorded indications. The desk prepares clearly labelled drafts and supporting evidence for human review, signature, and filing; it does not submit a complaint or make a legal finding.",
+    href: "/evidence/complaints",
+    action: "Prepare a filing",
+  },
+  {
+    title: "Public Content Integrity Monitor",
+    description:
+      "Add approved public sources, review captured claims, and tune workspace retention. Use Triage to inspect suggested repeat matches, confirm relationships, and open incidents. Store evidence-backed claim decisions in the Verdict Library, then create review-safe response drafts only from confirmed matches and approved verdicts.",
+    href: "/monitoring",
+    action: "Open public monitor",
+  },
+  {
+    title: "Audit trail, reports, and team controls",
+    description:
+      "Use the Vault to inspect preserved records and audit logs. Reports provide a printable weekly operational summary, including risk, review, turnaround, and metered-use metrics. Settings lets authorized users manage team access, intake, alerts, and notification delivery history.",
+    href: "/reports",
+    action: "View reports",
   },
 ];
 
@@ -80,36 +132,83 @@ export default async function HelpPage() {
       isPlatformAdmin={context.isPlatformAdmin}
       active="/help"
     >
-      <div className="mx-auto max-w-3xl space-y-8 md:space-y-10">
+      <div className="mx-auto max-w-5xl space-y-8 md:space-y-10">
         <section>
           <p className="text-xs md:text-sm font-semibold uppercase tracking-wide text-accent">
             Campaign Compliance AI Desk
           </p>
           <h1 className="mt-2 text-2xl md:text-3xl font-semibold tracking-tight">Help &amp; Guide</h1>
           <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
-            AI-assisted compliance risk detection for campaign creatives.
-            Upload posters, scripts, videos, audio clips, and social media creatives,
-            then receive an AI-assisted compliance risk report before publishing. 
-            Human legal or compliance review is required before any publication, 
-            complaint filing, or legal action.
+            A workspace for screening campaign material, preparing MCMC submissions,
+            preserving evidence, and reviewing public claims. It helps your team
+            organize risk signals and supporting records before a human makes a
+            publishing, filing, or legal decision.
           </p>
         </section>
 
         <section>
-          <h2 className="text-lg md:text-xl font-semibold tracking-tight">What This Product Does</h2>
-          <div className="mt-4 space-y-3 md:space-y-4">
-            {modules.map((mod) => (
+          <h2 className="text-lg md:text-xl font-semibold tracking-tight">Start here</h2>
+          <p className="mt-1 text-xs md:text-sm text-muted-foreground">
+            A typical pre-publication workflow. Use the specialist desks below when the
+            task is about certification, evidence, or public-content response.
+          </p>
+          <div className="mt-4 grid gap-3 md:grid-cols-3 md:gap-4">
+            {quickStart.map((item) => (
               <div
-                key={mod.title}
-                className="rounded-lg border border-border bg-surface p-4 md:p-5"
+                key={item.step}
+                className="flex flex-col rounded-lg border border-border bg-surface p-4 md:p-5"
               >
-                <h3 className="font-semibold text-sm md:text-base">{mod.title}</h3>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
+                  {item.step}
+                </span>
+                <h3 className="mt-3 font-semibold text-sm md:text-base">{item.title}</h3>
                 <p className="mt-1 text-xs md:text-sm text-muted-foreground leading-relaxed">
-                  {mod.description}
+                  {item.description}
                 </p>
+                <Link
+                  href={item.href}
+                  className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
+                >
+                  {item.action}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
               </div>
             ))}
           </div>
+        </section>
+
+        <section>
+          <h2 className="text-lg md:text-xl font-semibold tracking-tight">Choose the right workflow</h2>
+          <div className="mt-4 grid gap-3 md:grid-cols-2 md:gap-4">
+            {workflows.map((workflow) => (
+              <div
+                key={workflow.title}
+                className="flex flex-col rounded-lg border border-border bg-surface p-4 md:p-5"
+              >
+                <h3 className="font-semibold text-sm md:text-base">{workflow.title}</h3>
+                <p className="mt-1 text-xs md:text-sm text-muted-foreground leading-relaxed">
+                  {workflow.description}
+                </p>
+                <Link
+                  href={workflow.href}
+                  className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
+                >
+                  {workflow.action}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-lg border border-border bg-surface p-4 md:p-5">
+          <h2 className="text-sm md:text-base font-semibold">Good record-keeping makes the desk useful</h2>
+          <ul className="mt-3 grid gap-2 text-xs md:text-sm text-muted-foreground leading-relaxed md:grid-cols-2">
+            <li>Keep the original file, post URL, platform, and when it was observed.</li>
+            <li>Include the target audience, geography, language, and planned publish date.</li>
+            <li>Read the linked rule context and record why a reviewer accepted or changed a finding.</li>
+            <li>Use approved verdicts and confirmed relationships before reusing public-response wording.</li>
+          </ul>
         </section>
 
         <section className="rounded-lg border border-amber-200 bg-amber-50 p-4 md:p-5">

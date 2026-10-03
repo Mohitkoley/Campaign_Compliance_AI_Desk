@@ -16,17 +16,20 @@ import {
   Menu,
   Settings,
   ShieldCheck,
+  Sparkles,
   UsersRound,
   X,
 } from "lucide-react";
 
 import { signOut } from "@/actions/auth";
+import { AiCommandCenter } from "@/components/ai-command-center";
 import { SubmitButton } from "@/components/form-controls";
 import { WebMcpTools } from "@/components/webmcp-tools";
 import type { Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const navItems = [
+  { href: "/copilot", label: "AI Command Center", icon: Sparkles },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/creatives/new", label: "New Creative", icon: FilePlus2 },
   { href: "/mcmc", label: "MCMC", icon: ClipboardCheck },
@@ -235,6 +238,7 @@ export function AppShell({
             </div>
             <div className="flex items-center gap-2">
               {topBarControls}
+              <AiCommandCenter />
               <form action={signOut}>
                 <SubmitButton
                   pendingLabel=""
@@ -261,7 +265,7 @@ export function AppShell({
           </nav>
         </header>
 
-        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <main className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:px-8">
           {children}
         </main>
       </div>
