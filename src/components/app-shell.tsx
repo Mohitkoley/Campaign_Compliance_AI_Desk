@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Archive,
   BarChart3,
@@ -69,14 +69,24 @@ export function AppShell({
   };
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const active = _active ?? pathname;
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const embedded = searchParams.get("embed") === "1";
 
   const visibleNavItems = isPlatformAdmin
     ? [...navItems, ...platformNavItems]
     : navItems;
+
+  if (embedded) {
+    return (
+      <div className="min-h-screen bg-background text-foreground">
+        <main className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6">{children}</main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">

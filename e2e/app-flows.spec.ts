@@ -25,6 +25,18 @@ test.describe("authenticated feature workflows", () => {
     }
   });
 
+  test("keeps an AI-selected workflow inside the Copilot conversation", async ({ page }) => {
+    await page.goto("/copilot?workflow=%2Fcreatives%2Fnew");
+
+    await expect(page.getByText("Live workflow")).toBeVisible();
+    await expect(page).toHaveURL(/\/copilot\?workflow=/);
+
+    const workflow = page.frameLocator('iframe[title="Workspace workflow"]');
+    await expect(workflow.getByRole("heading", { name: "Submit a campaign creative" })).toBeVisible();
+    await expect(workflow.getByRole("link", { name: "AI Command Center" })).toHaveCount(0);
+    await expect(page.getByPlaceholder("Ask anything about your compliance workspace…")).toBeVisible();
+  });
+
   test("creates a creative report, records human review, and verifies vault/audit trail", async ({
     page,
   }) => {

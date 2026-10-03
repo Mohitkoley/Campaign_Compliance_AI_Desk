@@ -26,6 +26,7 @@ const routes = [
   ["Settings", "/settings"],
   ["Team settings", "/settings/team"],
   ["Intake settings", "/settings/intake"],
+  ["MCP connections", "/settings/mcp"],
   ["Help", "/help"],
 ] as const;
 

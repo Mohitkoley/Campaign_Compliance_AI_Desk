@@ -84,6 +84,20 @@ export default async function SettingsPage() {
         </section>
 
         <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
+          <h2 className="text-lg font-semibold">AI connections</h2>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">
+            Connect an MCP-compatible AI client to this workspace with a scoped,
+            revocable token. Workspace admins can create and manage connections.
+          </p>
+          <Link
+            href="/settings/mcp"
+            className="mt-4 inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-surface-strong"
+          >
+            Manage MCP connections
+          </Link>
+        </section>
+
+        <section className="mt-6 rounded-lg border border-border bg-surface p-4 md:p-6">
           <h2 className="text-lg font-semibold">Vercel environment variables</h2>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             Configure Production, Preview, and Development environments with

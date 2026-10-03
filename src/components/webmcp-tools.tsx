@@ -36,6 +36,7 @@ const workspaceSections = {
   settings: "/settings",
   team_settings: "/settings/team",
   intake_settings: "/settings/intake",
+  mcp_settings: "/settings/mcp",
   help: "/help",
   super_admin: "/super-admin",
 } as const;
@@ -103,10 +104,16 @@ export function WebMcpTools({
           }
 
           const target = workspaceSections[section as WorkspaceSection];
-          router.push(target);
-          return toolResult(`Opening ${section.replaceAll("_", " ")}.`, {
+          const detail = { path: target, label: section.replaceAll("_", " ") };
+          if (pathname === "/copilot") {
+            window.dispatchEvent(new CustomEvent("compliance-workspace-open", { detail }));
+          } else {
+            router.push(`/copilot?workflow=${encodeURIComponent(target)}`);
+          }
+          return toolResult(`Opening ${section.replaceAll("_", " ")} inside the compliance copilot.`, {
             section,
             path: target,
+            surface: "copilot_workspace",
           });
         },
       },
@@ -161,7 +168,8 @@ export function WebMcpTools({
             id: section,
             path: workspaceSections[section as WorkspaceSection],
           })),
-          safetyBoundary: "AI output is risk-detection assistance, not legal approval. Mutating workflows require user review and confirmation in the product UI.",
+          operationModel: "Workflows open inside the Copilot workspace instead of replacing the conversation.",
+          safetyBoundary: "AI output is risk-detection assistance, not legal approval. Mutating workflows require user review and confirmation inside the embedded product workflow.",
         }),
       },
     ];
