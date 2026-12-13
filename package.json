@@ -61,11 +61,11 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "electrobun": "^1.18.1",
+    "electrobun": "^2.0.8",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vercel": "^53.4.0"
+    "vercel": "^69.1.0"
   }
 }
